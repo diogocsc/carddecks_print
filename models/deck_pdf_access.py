@@ -87,6 +87,22 @@ class CardDeckDeckPdfAccess(models.Model):
             return 'premium'
         return 'allowed'
 
+    def pdf_sale_badge_label(self, lang=None):
+        """For-sale badge wins over Free/Try Out/Premium."""
+        self.ensure_one()
+        if not self._pdf_is_for_sale():
+            return False
+        en = (lang or '').startswith('en')
+        price = getattr(self, 'marketplace_price_credits', False)
+        try:
+            price = int(price or 0)
+        except (TypeError, ValueError):
+            price = 0
+        if price:
+            return ('For sale · %s credits' % price if en
+                    else 'À venda · %s créditos' % price)
+        return 'For sale' if en else 'À venda'
+
     def pdf_download_alt(self, lang=None):
         return 'Download PDF' if (lang or '').startswith('en') else 'Descarregar PDF'
 
