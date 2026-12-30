@@ -9,7 +9,7 @@ Layout (what POD printers such as Doxzoo/QPMN ask for):
   side glue flap, dust flaps on both side panels (top and bottom), a
   top lid with tuck flap and a bottom panel with glue flap. Solid
   line = cut, dashed line = fold; legend/dimensions in the margin.
-- The deck name ALWAYS appears in a bottom band on every card back and on
+- The deck name appears (deck option, default on) in a bottom band on card backs and
   the box front, whatever image is used (cover, custom back, logo
   fallback), with the text inside the 5 mm safe area.
 - Optional ?marks=1 adds a 6 mm margin around each card page with crop
@@ -253,33 +253,38 @@ def _face(c, deck_name, card, ox, oy):
                  stroke=0, fill=1)
 
 
-def _back(c, deck_name, cover, ox, oy):
+def _back(c, deck_name, cover, ox, oy, show_name=True):
     # No background fill: paper white shows through transparent artwork.
-    drawn = bool(cover) and _draw_image_cover(c, cover, ox, oy,
-                                              PAGE_W, PAGE_H)
+    # When the name is shown it sits in its own strip BELOW the image:
+    # the image area shrinks, nothing is overlaid on the artwork.
+    band_h = (_name_band_metrics(deck_name, CARD_W - 2 * SAFE,
+                                 BLEED + SAFE)[4]
+              if show_name else 0)
+    drawn = bool(cover) and _draw_image_cover(
+        c, cover, ox, oy + band_h, PAGE_W, PAGE_H - band_h)
     if not drawn:
-        # No cover/back image: Relational Games logo on paper white, above the
-        # name band (which is drawn below in every case).
+        # No cover/back image: Relational Games logo on paper white,
+        # above the name strip.
         inset = BLEED + SAFE
-        band_h = _name_band_metrics(deck_name, CARD_W - 2 * SAFE,
-                                    BLEED + SAFE)[4]
         logo = _logo_bytes()
         logo_y = oy + band_h + 8 * MM
         if not (logo and _draw_image_contain(
                 c, logo, ox + inset, logo_y,
                 PAGE_W - 2 * inset, oy + PAGE_H - inset - logo_y)):
-            _draw_centered(c, deck_name, ox + PAGE_W / 2,
-                           oy + band_h + (PAGE_H - band_h) / 2,
-                           CARD_W - 2 * SAFE - 4 * MM, 40 * MM,
-                           start_size=17, color=TEAL)
+            if show_name:
+                _draw_centered(c, deck_name, ox + PAGE_W / 2,
+                               oy + band_h + (PAGE_H - band_h) / 2,
+                               CARD_W - 2 * SAFE - 4 * MM, 40 * MM,
+                               start_size=17, color=TEAL)
         c.setFillColorRGB(*TEAL)
         c.setFont('Helvetica', 8)
         c.drawCentredString(ox + PAGE_W / 2, oy + band_h + 3 * MM,
                             'relationalgames.com')
-    # Deck name always on the back, over cover/custom-back/logo alike;
-    # text kept >= SAFE from the trim edge (band starts at the bleed).
-    _draw_name_band(c, deck_name, ox, oy, PAGE_W,
-                    CARD_W - 2 * SAFE, BLEED + SAFE)
+    # Deck name strip below the image (unless the deck opted out);
+    # text kept >= SAFE from trim.
+    if show_name:
+        _draw_name_band(c, deck_name, ox, oy, PAGE_W,
+                        CARD_W - 2 * SAFE, BLEED + SAFE)
 
 
 def _box_geometry(n_cards):
@@ -314,7 +319,7 @@ def _fill_polygon(c, points, color):
 
 
 def _box_page(c, deck_name, description, cover, n_cards,
-              page_size=None, lang='pt'):
+              page_size=None, lang='pt', show_name=True):
     """Tuck-box net (dieline), last page.
 
     Panel row, left to right: side, front, side, back, glue flap.
@@ -385,27 +390,33 @@ def _box_page(c, deck_name, description, cover, n_cards,
     # Lid (top) and bottom panels.
     c.setFillColorRGB(*TEAL)
     c.rect(front_x, top_y, W, D, stroke=0, fill=1)
-    c.setFillColorRGB(1, 1, 1)
-    c.setFont('Helvetica-Bold', 9)
-    c.drawCentredString(front_x + W / 2, top_y + D / 2 - 3,
-                        _txt(deck_name)[:42])
+    if show_name:
+        c.setFillColorRGB(1, 1, 1)
+        c.setFont('Helvetica-Bold', 9)
+        c.drawCentredString(front_x + W / 2, top_y + D / 2 - 3,
+                            _txt(deck_name)[:42])
     c.setFillColorRGB(*flap_fill)
     c.rect(front_x, bot_panel_y, W, D, stroke=0, fill=1)
 
-    # Front panel: cover image + name band (name always present).
-    band_h = _name_band_metrics(deck_name, W - 2 * SAFE, SAFE)[4]
-    if not (cover and _draw_image_cover(c, cover, front_x, mid_y, W, H)):
+    # Front panel: cover image with the name strip below it (image
+    # shrinks; the name is never overlaid on the artwork).
+    band_h = (_name_band_metrics(deck_name, W - 2 * SAFE, SAFE)[4]
+              if show_name else 0)
+    if not (cover and _draw_image_cover(c, cover, front_x,
+                                        mid_y + band_h, W, H - band_h)):
         logo = _logo_bytes()
         if logo:
             _draw_image_contain(c, logo, front_x + SAFE,
                                 mid_y + band_h + 3 * MM,
                                 W - 2 * SAFE, H - band_h - 6 * MM)
-    _draw_name_band(c, deck_name, front_x, mid_y, W,
-                    W - 2 * SAFE, SAFE)
+    if show_name:
+        _draw_name_band(c, deck_name, front_x, mid_y, W,
+                        W - 2 * SAFE, SAFE)
     # Back panel: name + description.
-    _draw_centered(c, deck_name, back_x + W / 2,
-                   top_y - 16 * MM, W - 2 * SAFE, 18 * MM,
-                   start_size=13, color=TEAL)
+    if show_name:
+        _draw_centered(c, deck_name, back_x + W / 2,
+                       top_y - 16 * MM, W - 2 * SAFE, 18 * MM,
+                       start_size=13, color=TEAL)
     if description:
         _draw_centered(c, description, back_x + W / 2,
                        mid_y + H / 2, W - 2 * SAFE, 45 * MM,
@@ -421,7 +432,7 @@ def _box_page(c, deck_name, description, cover, n_cards,
     while side_size > 6 and stringWidth(
             side_name, 'Helvetica-Bold', side_size) > H - 12 * MM:
         side_size -= 0.5
-    for side_x in (side1_x, side2_x):
+    for side_x in ((side1_x, side2_x) if show_name else ()):
         c.saveState()
         c.translate(side_x + D / 2, mid_y + H / 2)
         c.rotate(90)
@@ -529,7 +540,8 @@ def _box_page(c, deck_name, description, cover, n_cards,
 
 
 def build_deck_pdf(deck_name, description, cover_bytes, cards,
-                   marks=False, include_box=True, back_bytes=None):
+                   marks=False, include_box=True, back_bytes=None,
+                   show_name=True):
     """cards: list of {'text', 'image' (bytes or None),
     'image_has_text_below' (bool)}. Returns PDF bytes."""
     from reportlab.pdfgen import canvas
@@ -547,12 +559,13 @@ def build_deck_pdf(deck_name, description, cover_bytes, cards,
         c.setPageSize(page)
         _back(c, deck_name,
               cover_bytes if back_bytes is None else back_bytes,
-              margin, margin)
+              margin, margin, show_name=show_name)
         if marks:
             _crop_marks(c, margin, margin)
         c.showPage()
     if include_box:
-        _box_page(c, deck_name, description, cover_bytes, len(cards))
+        _box_page(c, deck_name, description, cover_bytes, len(cards),
+                  show_name=show_name)
     c.save()
     return buf.getvalue()
 
@@ -583,7 +596,7 @@ def _cut_lines(c, x0, y0, cols=3, rows=3):
 
 
 def build_home_pdf(deck_name, description, cover_bytes, cards,
-                   back_bytes=None, lang='pt'):
+                   back_bytes=None, lang='pt', show_name=True):
     """A4 home printing: instructions, then front/back sheets.
 
     3x3 cards of 63x88mm per A4 page. Backs are mirrored
@@ -637,15 +650,16 @@ def build_home_pdf(deck_name, description, cover_bytes, cards,
                     col = 2 - col  # mirror for long-edge duplex
                 x, y = x0 + col * CARD_W, y0 + row * CARD_H
                 if backs:
-                    _draw_card_cell(c, lambda ox, oy: _back(c, deck_name, back, ox, oy), x, y)
+                    _draw_card_cell(c, lambda ox, oy: _back(c, deck_name, back, ox, oy, show_name=show_name), x, y)
                 else:
                     _draw_card_cell(c, lambda ox, oy, card=card: _face(c, deck_name, card, ox, oy), x, y)
             _cut_lines(c, x0, y0)
             c.showPage()
     # Final page: tuck box on A4 landscape, same geometry/artwork
-    # (cover or card back, deck name always on the front).
+    # (cover or card back, deck name on the front if enabled).
     _box_page(c, deck_name, description, cover_bytes or back,
-              len(cards), page_size=(A4_H, A4_W), lang=lang)
+              len(cards), page_size=(A4_H, A4_W), lang=lang,
+              show_name=show_name)
     c.save()
     return buf.getvalue()
 
@@ -793,12 +807,14 @@ if http is not None:
                 pdf = build_home_pdf(deck.name or '',
                                      deck.description or '',
                                      _fetch_image(deck), data,
-                                     back_bytes=back, lang=lang_code)
+                                     back_bytes=back, lang=lang_code,
+                                     show_name=deck.print_show_deck_name)
             else:
                 pdf = build_deck_pdf(deck.name or '',
                                      deck.description or '',
                                      _fetch_image(deck), data,
-                                     marks=bool(marks), back_bytes=back)
+                                     marks=bool(marks), back_bytes=back,
+                                     show_name=deck.print_show_deck_name)
             # Log the successful export (owner/admin included).
             # Refused attempts never reach here. A logging failure
             # must not break the download itself.
@@ -833,6 +849,8 @@ if http is not None:
                 return request.redirect('/my/decks')
             vals = {
                 'card_back_use_cover': bool(kwargs.get('card_back_use_cover')),
+                'print_show_deck_name': bool(
+                    kwargs.get('print_show_deck_name')),
                 'card_back_url': (kwargs.get('card_back_url') or '').strip()
                 or False,
             }

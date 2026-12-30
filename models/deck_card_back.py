@@ -8,5 +8,9 @@ class CardDeckDeckCardBack(models.Model):
     card_back_use_cover = fields.Boolean(
         string='Use cover as card back', default=True,
         help='Print/PDF card back reuses the deck cover image.')
+    print_show_deck_name = fields.Boolean(
+        string='Show deck name on card back/cover', default=True,
+        help='Print/PDF: show the deck name band on card backs and '
+             'on the tuck-box front/back.')
     card_back_url = fields.Char(string='Card back image URL')
     card_back_image = fields.Binary(string='Card back image', attachment=True)
