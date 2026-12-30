@@ -36,21 +36,27 @@ Python: `reportlab` (ships with Odoo).
 
 ## Migration note (swap from carddecks_ai)
 
-`carddecks_ai` >= 16.0.1.42.0 no longer contains the PDF code
-and **depends on this module**, so the swap is a single upgrade:
-clone this repo into the addons path next to the other
-`carddecks_*` modules, pull `carddecks_ai`, then upgrade
-`carddecks_ai` only. Odoo installs `carddecks_print` first
-(dependency), its `pre_init_hook` (`hooks.py`) reassigns
-ownership of the PDF views/templates, actions, menus, rules
-and ACLs from `carddecks_ai` to `carddecks_print` before this
-module's data load updates them (menus move under
-**Card Decks Print**), and `carddecks_ai`'s 16.0.1.42.0
-pre-migrate cleans up any duplicate/stale-arch leftovers.
+No dependency either way between `carddecks_print` and
+`carddecks_ai`. Per environment (staging first, then
+production), in this order:
+
+1. Clone this repo into the addons path next to the other
+   `carddecks_*` modules and **install `carddecks_print`**
+   while the old `carddecks_ai` (< 16.0.1.42.0) is still
+   installed. Its `pre_init_hook` (`hooks.py`) reassigns
+   ownership of the PDF views/templates, actions, menus, rules
+   and ACLs from `carddecks_ai` to `carddecks_print` before the
+   data load updates them (menus move under **Card Decks
+   Print**). Expect brief duplication of PDF badges/buttons/
+   menus until step 2: both modules define the same models,
+   table and `card_back_*` columns, so the download log and
+   ranking are untouched.
+2. Pull `carddecks_ai` and **upgrade `carddecks_ai`** to
+   16.0.1.42.0 (no PDF code). Its pre-migrate deletes the stale
+   `carddecks_ai` PDF duplicates; AI/audio/credits are
+   unaffected.
+
 Model names (`carddecks.pdf.download`,
 `carddecks.pdf.download.ranking`), tables, routes and deck
 fields (`card_back_use_cover`, `card_back_url`,
-`card_back_image`) are unchanged, so the download log and
-ranking survive. Do **not** install this module alongside a
-`carddecks_ai` older than 16.0.1.42.0 (duplicate models,
-routes and templates). Verify in staging before production.
+`card_back_image`) are unchanged throughout.

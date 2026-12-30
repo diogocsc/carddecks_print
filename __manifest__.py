@@ -16,11 +16,11 @@
     # depends on carddecks_ai; depending on it here would be circular
     # in the current graph): buyer entitlement is checked through the
     # registry only when that module happens to be installed.
-    # carddecks_ai >= 16.0.1.42.0 depends on this module (the
-    # reverse of the old layout, where the PDF lived inside it):
-    # upgrading carddecks_ai installs this module first and the
-    # pre-init hook adopts its PDF records. Do not add a
-    # dependency on carddecks_ai here (circular).
+    # No dependency on carddecks_ai, and carddecks_ai does not
+    # depend on this module either (clean architecture). Swap:
+    # install this module first (pre-init hook adopts the PDF
+    # records from the old carddecks_ai), then upgrade
+    # carddecks_ai to >= 16.0.1.42.0. See README.
     'depends': ['carddecks', 'carddecks_game_premium',
                 'subscription_plans'],
     'pre_init_hook': 'pre_init_hook',

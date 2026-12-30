@@ -1,17 +1,19 @@
 # -*- coding: utf-8 -*-
 """Adopt the PDF records previously owned by carddecks_ai.
 
-carddecks_ai >= 16.0.1.42.0 no longer contains the print-shop PDF
-feature and depends on this module, so a single upgrade of
-carddecks_ai installs carddecks_print first (dependencies load
-before the dependent module's migration scripts and data).  This
-pre-init hook therefore runs before this module's XML/CSV data is
-loaded: it reassigns ownership (ir_model_data.module) of the PDF
+Swap sequence per environment (no dependency either way between
+the modules): install this module first, while the old
+carddecks_ai (< 16.0.1.42.0, still containing the PDF) is
+installed, then upgrade carddecks_ai.  This pre-init hook runs
+before this module's XML/CSV data is loaded: it reassigns
+ownership (ir_model_data.module) of the PDF
 views/templates, actions, menus, rules and ACLs from carddecks_ai
 to carddecks_print, so the data load below updates those very
 records (e.g. the menus get their new parent menu_carddecks_print_root)
-instead of creating duplicates and leaving the old ones to be
-deleted as orphans.  Record ids, the download log table
+instead of creating a second copy of each.  (The old
+carddecks_ai templates/menus briefly duplicate the PDF entry
+points until its upgrade deletes them; same models/table/columns,
+so no data is at risk.)  Record ids, the download log table
 (carddecks_pdf_download), the ranking view and the card_back_*
 columns are preserved; model/field xmlids are left to the registry
 reflect, which re-homes them to the module now defining the models.
