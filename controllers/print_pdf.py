@@ -230,18 +230,11 @@ def _face(c, deck_name, card, ox, oy):
                                CARD_W - 2 * SAFE, PAGE_H - img_h - 2 * SAFE,
                                start_size=13)
         else:
+            # Image without "display text below image": image only,
+            # the card text is not printed (it is already part of /
+            # represented by the image). If the image cannot be drawn,
+            # fall through to the text-only layout below.
             drawn = _draw_image_cover(c, image, ox, oy, PAGE_W, PAGE_H)
-            if drawn and text:
-                band_h = 26 * MM
-                c.saveState()
-                c.setFillColorRGB(*CREAM)
-                if hasattr(c, 'setFillAlpha'):
-                    c.setFillAlpha(0.92)
-                c.rect(ox, oy, PAGE_W, band_h, stroke=0, fill=1)
-                c.restoreState()
-                _draw_centered(c, text, ox + PAGE_W / 2, oy + band_h / 2,
-                               CARD_W - 2 * SAFE, band_h - 2 * SAFE,
-                               start_size=12)
     if not drawn:
         # Text-only card: cream, teal border inside the safe area.
         inset = BLEED + SAFE
