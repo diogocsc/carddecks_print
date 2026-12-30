@@ -666,13 +666,60 @@ def build_home_pdf(deck_name, description, cover_bytes, cards,
     return buf.getvalue()
 
 
+def _rasterize_svg(data):
+    """SVG bytes -> PNG bytes (reportlab cannot draw SVG). None if no
+    converter is available. cairosvg preferred; svglib fallback."""
+    # Common case here: SVG wrapping an embedded raster image
+    # (<image href="data:image/jpeg;base64,...">) - extract it directly,
+    # no converter needed.
+    import base64
+    import re
+    m = re.search(rb'data:image/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=\s]+)',
+                  data)
+    if m:
+        try:
+            return base64.b64decode(m.group(1))
+        except Exception:
+            pass
+    try:
+        import cairosvg
+        return cairosvg.svg2png(bytestring=data, output_width=750,
+                                output_height=1050)
+    except ImportError:
+        pass
+    except Exception:
+        _logger.exception('print PDF: cairosvg failed')
+        return None
+    try:
+        from svglib.svglib import svg2rlg
+        from reportlab.graphics import renderPM
+        drawing = svg2rlg(io.BytesIO(data))
+        if drawing is None:
+            return None
+        scale = max(750 / drawing.width, 1050 / drawing.height)
+        drawing.width *= scale
+        drawing.height *= scale
+        drawing.scale(scale, scale)
+        return renderPM.drawToString(drawing, fmt='PNG')
+    except Exception:
+        _logger.exception('print PDF: SVG rasterize failed '
+                          '(install cairosvg)')
+        return None
+
+
+def _normalize_image(data):
+    if data and b'<svg' in data[:2048].lower():
+        return _rasterize_svg(data)
+    return data
+
+
 def _fetch_image(record, binary_field='image', url_field='url'):
     """Image bytes from binary field, else from URL. None on any failure."""
     import base64
     raw = getattr(record, binary_field, None)
     if raw:
         try:
-            return base64.b64decode(raw)
+            return _normalize_image(base64.b64decode(raw))
         except Exception:
             pass
     url = getattr(record, url_field, None)
@@ -681,7 +728,7 @@ def _fetch_image(record, binary_field='image', url_field='url'):
             import requests
             resp = requests.get(url, timeout=10)
             if resp.status_code == 200 and resp.content:
-                return resp.content
+                return _normalize_image(resp.content)
         except Exception:
             _logger.exception('print PDF: image fetch failed %s', url)
     return None
