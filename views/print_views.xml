@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pdf_download_tree" model="ir.ui.view">
+        <field name="name">carddecks.pdf.download.tree</field>
+        <field name="model">carddecks.pdf.download</field>
+        <field name="arch" type="xml">
+            <tree create="false" edit="false">
+                <field name="create_date" string="Date/time"/>
+                <field name="user_id"/>
+                <field name="deck_id"/>
+                <field name="deck_name"/>
+                <field name="card_count"/>
+                <field name="lang"/>
+                <field name="with_crop_marks"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_pdf_download_search" model="ir.ui.view">
+        <field name="name">carddecks.pdf.download.search</field>
+        <field name="model">carddecks.pdf.download</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id"/>
+                <field name="deck_id"/>
+                <field name="deck_name"/>
+                <field name="create_date"/>
+                <filter name="today" string="Today"
+                        domain="[('create_date', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="last_7_days" string="Last 7 days"
+                        domain="[('create_date', '&gt;=', (context_today() - relativedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                <filter name="last_30_days" string="Last 30 days"
+                        domain="[('create_date', '&gt;=', (context_today() - relativedelta(days=30)).strftime('%Y-%m-%d'))]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_user" string="User" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_deck" string="Deck" context="{'group_by': 'deck_id'}"/>
+                    <filter name="group_date" string="Date" context="{'group_by': 'create_date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_pdf_download" model="ir.actions.act_window">
+        <field name="name">PDF Downloads</field>
+        <field name="res_model">carddecks.pdf.download</field>
+        <field name="view_mode">tree</field>
+        <field name="search_view_id" ref="view_pdf_download_search"/>
+    </record>
+
+    <record id="view_pdf_download_ranking_tree" model="ir.ui.view">
+        <field name="name">carddecks.pdf.download.ranking.tree</field>
+        <field name="model">carddecks.pdf.download.ranking</field>
+        <field name="arch" type="xml">
+            <tree create="false" edit="false" delete="false">
+                <field name="deck_id"/>
+                <field name="deck_name"/>
+                <field name="download_count"/>
+                <field name="downloads_30d"/>
+                <field name="unique_users"/>
+                <field name="last_download"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_pdf_download_ranking_search" model="ir.ui.view">
+        <field name="name">carddecks.pdf.download.ranking.search</field>
+        <field name="model">carddecks.pdf.download.ranking</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="deck_id"/>
+                <field name="deck_name"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_pdf_download_ranking" model="ir.actions.act_window">
+        <field name="name">Most Downloaded</field>
+        <field name="res_model">carddecks.pdf.download.ranking</field>
+        <field name="view_mode">tree</field>
+        <field name="search_view_id" ref="view_pdf_download_ranking_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No PDF downloads yet — the ranking of most downloaded
+                decks will appear here.
+            </p>
+        </field>
+    </record>
+    <menuitem id="menu_carddecks_print_root" name="Card Decks Print" sequence="91"/>
+    <menuitem id="menu_pdf_download" name="PDF Downloads" parent="menu_carddecks_print_root" action="action_pdf_download" groups="base.group_system"/>
+    <menuitem id="menu_pdf_download_ranking" name="Most Downloaded" parent="menu_carddecks_print_root" action="action_pdf_download_ranking" groups="base.group_system"/>
+</odoo>

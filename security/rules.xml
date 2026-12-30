@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Download log and ranking are admin-only (base.group_system),
+         same as when this lived in carddecks_ai. -->
+    <record id="rule_pdf_download_admin" model="ir.rule">
+        <field name="name">PDF download: admin only</field>
+        <field name="model_id" ref="model_carddecks_pdf_download"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('base.group_system'))]"/>
+    </record>
+    <record id="rule_pdf_download_ranking_admin" model="ir.rule">
+        <field name="name">PDF download ranking: admin only</field>
+        <field name="model_id" ref="model_carddecks_pdf_download_ranking"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('base.group_system'))]"/>
+    </record>
+</odoo>

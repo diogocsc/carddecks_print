@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_pdf_download_admin,pdf download admin,model_carddecks_pdf_download,base.group_system,1,0,0,1
+access_pdf_download_ranking_admin,pdf download ranking admin,model_carddecks_pdf_download_ranking,base.group_system,1,0,0,0

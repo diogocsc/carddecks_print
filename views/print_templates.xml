@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Print-shop PDF: icon button on every deck card in the listing
+         (featured + grid), on the deck page, in My Decks and in the
+         deck editor, for registered users only (hidden from
+         visitors). Server re-checks visibility: public + approved
+         decks, or owner/admin; for-sale decks only owner/buyer/admin
+         and premium decks only premium/owner/admin (others see a
+         disabled icon). No credits. -->
+    <!-- PDF icon on the tag row: tag left, icon right (featured and grid). -->
+    <template id="deck_list_print_pdf_button" inherit_id="subscription_plans.deck_list_page" name="Deck list print PDF button" priority="30">
+        <xpath expr="//span[contains(@class,'badge') and contains(.,'Featured')]" position="replace">
+            <div class="d-flex align-items-center w-100 mb-2"><t t-set="pdf_state" t-value="deck.pdf_download_state(user)"/><t t-set="pdf_alt" t-value="deck.pdf_download_alt(request.context.get('lang'))"/><span class="badge bg-warning text-dark"><i class="fa fa-star me-1"></i><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Destaque</t><t t-else="">Featured</t></span><span t-if="pdf_state" style="margin-left:auto;line-height:1"><a t-if="pdf_state == 'allowed'" t-attf-href="/deck/#{deck.id}/print-pdf" class="badge bg-danger text-white" style="display:inline-block;padding:6px 8px;font-size:11px;font-weight:700;text-decoration:none;background-color:#d32f2f;color:#ffffff" t-att-title="pdf_alt" t-att-aria-label="pdf_alt">PDF</a><span t-else="" class="badge bg-danger text-white" style="display:inline-block;padding:6px 8px;font-size:11px;font-weight:700;background-color:#d32f2f;color:#ffffff;opacity:.55" aria-disabled="true" t-att-title="pdf_alt" t-att-aria-label="pdf_alt">PDF</span></span></div>
+        </xpath>
+        <xpath expr="//h5[hasclass('card-title')]/preceding-sibling::div[1]" position="replace">
+            <div class="d-flex align-items-center w-100 mb-3"><t t-set="pdf_state" t-value="deck.pdf_download_state(user)"/><t t-set="pdf_alt" t-value="deck.pdf_download_alt(request.context.get('lang'))"/><t t-if="deck.deck_type == 'premium'"><span class="badge bg-warning text-dark"><i class="fa fa-crown me-1"></i>Premium</span></t><t t-elif="deck.deck_type == 'try_out'"><span class="badge bg-info"><i class="fa fa-eye me-1"></i><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Experimentar</t><t t-else="">Try Out</t></span></t><t t-else=""><span class="badge bg-success"><i class="fa fa-unlock me-1"></i><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Gratuito</t><t t-else="">Free</t></span></t><span t-if="pdf_state" style="margin-left:auto;line-height:1"><a t-if="pdf_state == 'allowed'" t-attf-href="/deck/#{deck.id}/print-pdf" class="badge bg-danger text-white" style="display:inline-block;padding:6px 8px;font-size:11px;font-weight:700;text-decoration:none;background-color:#d32f2f;color:#ffffff" t-att-title="pdf_alt" t-att-aria-label="pdf_alt">PDF</a><span t-else="" class="badge bg-danger text-white" style="display:inline-block;padding:6px 8px;font-size:11px;font-weight:700;background-color:#d32f2f;color:#ffffff;opacity:.55" aria-disabled="true" t-att-title="pdf_alt" t-att-aria-label="pdf_alt">PDF</span></span></div>
+        </xpath>
+    </template>
+
+    <template id="deck_detail_print_pdf_button" inherit_id="subscription_plans.deck_detail_page" name="Deck detail print PDF button">
+        <xpath expr="//h1" position="after">
+            <t t-set="pdf_state" t-value="deck.pdf_download_state(user)"/>
+            <a t-if="pdf_state == 'allowed'" t-attf-href="/deck/#{deck.id}/print-pdf" class="btn btn-outline-secondary btn-sm mt-2 ms-1">
+                <i class="fa fa-print me-1"></i><span t-esc="deck.pdf_download_label(pdf_state, request.context.get('lang'))"/>
+            </a>
+            <span t-elif="pdf_state" class="btn btn-outline-secondary btn-sm mt-2 ms-1 disabled" aria-disabled="true" t-att-title="deck.pdf_download_title(pdf_state, request.context.get('lang'))">
+                <i class="fa fa-print me-1"></i><span t-esc="deck.pdf_download_label(pdf_state, request.context.get('lang'))"/>
+            </span>
+        </xpath>
+    </template>
+
+    <template id="my_decks_print_pdf_button" inherit_id="carddecks_game_premium.my_decks_page" name="My Decks print PDF button">
+        <xpath expr="//a[contains(@t-attf-href,'/edit')]" position="after">
+            <t t-set="pdf_state" t-value="deck.pdf_download_state(user)"/>
+            <a t-if="pdf_state == 'allowed'" t-attf-href="/deck/#{deck.id}/print-pdf" class="badge bg-danger text-white ms-1" style="display:inline-block;padding:6px 8px;font-size:11px;font-weight:700;text-decoration:none;background-color:#d32f2f;color:#ffffff;vertical-align:middle" t-att-title="deck.pdf_download_title(pdf_state, request.context.get('lang'))">PDF</a>
+            <span t-elif="pdf_state" class="badge bg-danger text-white ms-1" style="display:inline-block;padding:6px 8px;font-size:11px;font-weight:700;background-color:#d32f2f;color:#ffffff;opacity:.55;vertical-align:middle" aria-disabled="true" t-att-title="deck.pdf_download_title(pdf_state, request.context.get('lang'))">PDF</span>
+        </xpath>
+    </template>
+
+    <!-- Deck editor: print-shop PDF button + card-back settings.
+         In carddecks_ai this lived inside the AI panel; here it is a
+         standalone panel so it survives the AI module. -->
+    <template id="edit_deck_print_pdf" inherit_id="carddecks_game_premium.deck_edit_page" name="Edit Deck print PDF">
+        <xpath expr="//div[hasclass('deck-form-actions')]" position="after">
+            <div t-if="mode == 'edit' and deck" class="mt-4 border rounded p-3">
+                <h2 class="h6"><i class="fa fa-print me-1"></i><t t-if="not ((request.context.get('lang') or '').startswith('en'))">PDF para gráfica</t><t t-else="">Print-shop PDF</t></h2>
+                <p class="mb-0">
+                    <a t-attf-href="/my/deck/#{deck.id}/print-pdf" class="btn btn-outline-secondary btn-sm">
+                        <i class="fa fa-print me-1"></i><t t-if="not ((request.context.get('lang') or '').startswith('en'))">PDF para gráfica</t><t t-else="">Print-shop PDF</t>
+                    </a>
+                </p>
+                <h2 class="h6 mt-3"><i class="fa fa-clone me-1"></i><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Verso das cartas</t><t t-else="">Card back</t></h2>
+                <form t-attf-action="/my/deck/#{deck.id}/card-back" method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="card_back_use_cover" name="card_back_use_cover" t-att-checked="'checked' if deck.card_back_use_cover else None"/>
+                        <label class="form-check-label" for="card_back_use_cover"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Usar a capa como verso</t><t t-else="">Use the cover as card back</t></label>
+                    </div>
+                    <div class="row g-2 mt-1">
+                        <div class="col-auto">
+                            <input type="url" class="form-control form-control-sm" name="card_back_url" t-att-value="deck.card_back_url or ''" placeholder="URL da imagem do verso"/>
+                        </div>
+                        <div class="col-auto">
+                            <input type="file" class="form-control form-control-sm" name="card_back_file" accept="image/*"/>
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-outline-primary btn-sm"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Guardar verso</t><t t-else="">Save card back</t></button>
+                        </div>
+                    </div>
+                    <img t-if="deck.card_back_url" t-att-src="deck.card_back_url" style="width:56px;height:78px;object-fit:cover;border-radius:6px" class="mt-2" loading="lazy"/>
+                </form>
+            </div>
+        </xpath>
+    </template>
+
+</odoo>

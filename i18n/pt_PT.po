@@ -1,0 +1,94 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+#   * carddecks_print
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 16.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-30 00:00+0000\n"
+"PO-Revision-Date: 2026-12-30 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: carddecks_print
+#: model:ir.actions.act_window,name:carddecks_print.action_pdf_download
+#: model:ir.ui.menu,name:carddecks_print.menu_pdf_download
+msgid "PDF Downloads"
+msgstr "Downloads de PDF"
+
+#. module: carddecks_print
+#: model:ir.actions.act_window,name:carddecks_print.action_pdf_download_ranking
+#: model:ir.ui.menu,name:carddecks_print.menu_pdf_download_ranking
+msgid "Most Downloaded"
+msgstr "Mais Descarregados"
+
+#. module: carddecks_print
+#: model:ir.model,name:carddecks_print.model_carddecks_pdf_download
+msgid "Print-shop PDF download"
+msgstr "Download de PDF para gráfica"
+
+#. module: carddecks_print
+#: model:ir.model,name:carddecks_print.model_carddecks_pdf_download_ranking
+msgid "Most downloaded decks (PDF)"
+msgstr "Baralhos mais descarregados (PDF)"
+
+#. module: carddecks_print
+#: model:ir.model.fields,field_description:carddecks_print.field_carddecks_pdf_download__deck_name
+#: model:ir.model.fields,field_description:carddecks_print.field_carddecks_pdf_download_ranking__deck_name
+msgid "Deck name"
+msgstr "Nome do baralho"
+
+#. module: carddecks_print
+#: model:ir.model.fields,field_description:carddecks_print.field_carddecks_pdf_download__lang
+msgid "Language"
+msgstr "Idioma"
+
+#. module: carddecks_print
+#: model:ir.model.fields,field_description:carddecks_print.field_carddecks_pdf_download__with_crop_marks
+msgid "Crop marks"
+msgstr "Marcas de corte"
+
+#. module: carddecks_print
+#: model:ir.model.fields,field_description:carddecks_print.field_carddecks_pdf_download__card_count
+msgid "Cards"
+msgstr "Cartas"
+
+#. module: carddecks_print
+#: model:ir.model.fields,field_description:carddecks_print.field_carddecks_pdf_download_ranking__download_count
+msgid "Downloads (total)"
+msgstr "Downloads (total)"
+
+#. module: carddecks_print
+#: model:ir.model.fields,field_description:carddecks_print.field_carddecks_pdf_download_ranking__downloads_30d
+msgid "Downloads (last 30 days)"
+msgstr "Downloads (últimos 30 dias)"
+
+#. module: carddecks_print
+#: model:ir.model.fields,field_description:carddecks_print.field_carddecks_pdf_download_ranking__unique_users
+msgid "Unique users"
+msgstr "Utilizadores únicos"
+
+#. module: carddecks_print
+#: model:ir.model.fields,field_description:carddecks_print.field_carddecks_pdf_download_ranking__last_download
+msgid "Last download"
+msgstr "Último download"
+
+#. module: carddecks_print
+#: model:ir.model.fields,field_description:carddecks_print.field_carddecks_deck__card_back_use_cover
+msgid "Use cover as card back"
+msgstr "Usar a capa como verso"
+
+#. module: carddecks_print
+#: model:ir.model.fields,field_description:carddecks_print.field_carddecks_deck__card_back_url
+msgid "Card back image URL"
+msgstr "URL da imagem do verso"
+
+#. module: carddecks_print
+#: model:ir.model.fields,field_description:carddecks_print.field_carddecks_deck__card_back_image
+msgid "Card back image"
+msgstr "Imagem do verso"
