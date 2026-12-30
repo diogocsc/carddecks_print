@@ -110,7 +110,38 @@
                             <input type="text" class="form-control form-control-sm" id="print_box_bottom_text" name="print_box_bottom_text" t-att-value="deck.print_box_bottom_text or ''"/>
                         </div>
                     </div>
-                    <div class="form-text"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Campos vazios usam o nome do baralho.</t><t t-else="">Empty fields use the deck name.</t></div>
+                    <div class="form-text"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Campo vazio fica em branco na caixa.</t><t t-else="">An empty field stays blank on the box.</t></div>
+                    <h2 class="h6 mt-3"><i class="fa fa-image me-1"></i><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Imagem do verso da caixa</t><t t-else="">Box back image</t></h2>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label form-label-sm" for="print_box_back_source"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Fonte da imagem</t><t t-else="">Image source</t></label>
+                            <select class="form-select form-select-sm" id="print_box_back_source" name="print_box_back_source">
+                                <option value="custom" t-att-selected="'selected' if deck.print_box_back_source == 'custom' else None"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Imagem própria (upload/URL)</t><t t-else="">Custom image (upload/URL)</t></option>
+                                <option value="cover" t-att-selected="'selected' if deck.print_box_back_source == 'cover' else None"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Usar a capa do baralho</t><t t-else="">Use the deck cover</t></option>
+                                <option value="card_back" t-att-selected="'selected' if deck.print_box_back_source == 'card_back' else None"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Usar o verso das cartas</t><t t-else="">Use the card back</t></option>
+                                <option value="none" t-att-selected="'selected' if deck.print_box_back_source == 'none' else None"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Sem imagem (nome e descrição)</t><t t-else="">No image (name and description)</t></option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label form-label-sm" for="print_box_back_url">URL</label>
+                            <input type="url" class="form-control form-control-sm" id="print_box_back_url" name="print_box_back_url" t-att-value="deck.print_box_back_url or ''" placeholder="https://..."/>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label form-label-sm" for="print_box_back_file">Upload</label>
+                            <input type="file" class="form-control form-control-sm" id="print_box_back_file" name="print_box_back_file" accept="image/*"/>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-3 mt-2">
+                        <img t-if="deck.print_box_back_source == 'custom' and deck.print_box_back_url" t-att-src="deck.print_box_back_url" alt="" style="width:56px;height:78px;object-fit:cover;border-radius:6px" loading="lazy"/>
+                        <img t-elif="deck.print_box_back_source == 'custom' and deck.print_box_back_image" t-attf-src="/web/image/carddecks.deck/#{deck.id}/print_box_back_image" alt="" style="width:56px;height:78px;object-fit:cover;border-radius:6px" loading="lazy"/>
+                        <img t-elif="deck.print_box_back_source == 'cover' and deck.url" t-att-src="deck.url" alt="" style="width:56px;height:78px;object-fit:cover;border-radius:6px" loading="lazy"/>
+                        <img t-elif="deck.print_box_back_source == 'card_back' and deck.card_back_url" t-att-src="deck.card_back_url" alt="" style="width:56px;height:78px;object-fit:cover;border-radius:6px" loading="lazy"/>
+                        <span class="form-text"><t t-if="deck.print_box_back_source == 'custom' and (deck.print_box_back_url or deck.print_box_back_image)"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Imagem própria configurada.</t><t t-else="">Custom image configured.</t></t><t t-elif="deck.print_box_back_source == 'custom'"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Sem imagem própria: o verso da caixa mostra a descrição.</t><t t-else="">No custom image: the box back shows the description.</t></t></span>
+                        <div class="form-check" t-if="deck.print_box_back_image">
+                            <input type="checkbox" class="form-check-input" id="print_box_back_clear" name="print_box_back_clear"/>
+                            <label class="form-check-label" for="print_box_back_clear"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Remover upload</t><t t-else="">Remove upload</t></label>
+                        </div>
+                    </div>
                     <button type="submit" class="btn btn-primary px-4 mt-3"><i class="fa fa-save me-1"></i><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Guardar opções do verso e da caixa</t><t t-else="">Save card-back and box options</t></button>
                     <img t-if="deck.card_back_url" t-att-src="deck.card_back_url" style="width:56px;height:78px;object-fit:cover;border-radius:6px" class="mt-2" loading="lazy"/>
                 </form>

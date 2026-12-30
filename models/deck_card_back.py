@@ -31,6 +31,16 @@ class CardDeckDeckCardBack(models.Model):
              'Prefilled with the deck name; empty = blank on the box.')
     card_back_url = fields.Char(string='Card back image URL')
     card_back_image = fields.Binary(string='Card back image', attachment=True)
+    print_box_back_source = fields.Selection([
+        ('none', 'No image (name and description)'),
+        ('cover', 'Use deck cover'),
+        ('card_back', 'Use card back'),
+        ('custom', 'Custom image'),
+    ], string='Box back image source', default='custom', required=True,
+        help='Print/PDF tuck box: image drawn on the back panel.')
+    print_box_back_url = fields.Char(string='Box back image URL')
+    print_box_back_image = fields.Binary(
+        string='Box back image', attachment=True)
 
 
     BOX_TEXT_FIELDS = (

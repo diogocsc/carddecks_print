@@ -345,7 +345,7 @@ def _draw_fitted_centred(c, text, cx, cy, max_w, start_size=10.0,
 
 def _box_page(c, deck_name, description, cover, n_cards,
               page_size=None, lang='pt', show_name=True,
-              box_texts=None):
+              box_texts=None, box_back=None):
     """Tuck-box net (dieline), last page.
 
     Panel row, left to right: side, front, side, back, glue flap.
@@ -414,19 +414,32 @@ def _box_page(c, deck_name, description, cover, n_cards,
     if show_name:
         _draw_name_band(c, deck_name, front_x, mid_y, W,
                         W - 2 * SAFE, SAFE)
-    # Back panel: name + description.
-    if show_name:
-        _draw_centered(c, deck_name, back_x + W / 2,
-                       top_y - 16 * MM, W - 2 * SAFE, 18 * MM,
-                       start_size=13, color=TEAL)
-    if description:
-        _draw_centered(c, description, back_x + W / 2,
-                       mid_y + H / 2, W - 2 * SAFE, 45 * MM,
-                       font='Helvetica', start_size=9.5)
-    c.setFillColorRGB(*TEAL)
-    c.setFont('Helvetica', 8)
-    c.drawCentredString(back_x + W / 2, mid_y + 8 * MM,
-                        'relationalgames.com')
+    # Back panel: configured image if any (transparency already
+    # flattened onto paper white), otherwise name + description.
+    # With an image, the deck name only appears if show_name, in its
+    # own strip below the image (never overlaid).
+    drawn_back = False
+    if box_back:
+        back_band_h = band_h if show_name else 0
+        drawn_back = _draw_image_cover(
+            c, box_back, back_x, mid_y + back_band_h, W,
+            H - back_band_h)
+        if drawn_back and show_name:
+            _draw_name_band(c, deck_name, back_x, mid_y, W,
+                            W - 2 * SAFE, SAFE)
+    if not drawn_back:
+        if show_name:
+            _draw_centered(c, deck_name, back_x + W / 2,
+                           top_y - 16 * MM, W - 2 * SAFE, 18 * MM,
+                           start_size=13, color=TEAL)
+        if description:
+            _draw_centered(c, description, back_x + W / 2,
+                           mid_y + H / 2, W - 2 * SAFE, 45 * MM,
+                           font='Helvetica', start_size=9.5)
+        c.setFillColorRGB(*TEAL)
+        c.setFont('Helvetica', 8)
+        c.drawCentredString(back_x + W / 2, mid_y + 8 * MM,
+                            'relationalgames.com')
     # Side panels: rotated configured text (blank = blank),
     # shrunk/ellipsized to fit the panel height.
     for side_x, key in ((side1_x, 'left'), (side2_x, 'right')):
@@ -538,7 +551,7 @@ def _box_page(c, deck_name, description, cover, n_cards,
 
 def build_deck_pdf(deck_name, description, cover_bytes, cards,
                    marks=False, include_box=True, back_bytes=None,
-                   show_name=True, box_texts=None):
+                   show_name=True, box_texts=None, box_back_bytes=None):
     """cards: list of {'text', 'image' (bytes or None),
     'image_has_text_below' (bool)}. Returns PDF bytes."""
     from reportlab.pdfgen import canvas
@@ -562,7 +575,8 @@ def build_deck_pdf(deck_name, description, cover_bytes, cards,
         c.showPage()
     if include_box:
         _box_page(c, deck_name, description, cover_bytes, len(cards),
-                  show_name=show_name, box_texts=box_texts)
+                  show_name=show_name, box_texts=box_texts,
+                  box_back=box_back_bytes)
     c.save()
     return buf.getvalue()
 
@@ -594,7 +608,7 @@ def _cut_lines(c, x0, y0, cols=3, rows=3):
 
 def build_home_pdf(deck_name, description, cover_bytes, cards,
                    back_bytes=None, lang='pt', show_name=True,
-                   box_texts=None):
+                   box_texts=None, box_back_bytes=None):
     """A4 home printing: instructions, then front/back sheets.
 
     3x3 cards of 63x88mm per A4 page. Backs are mirrored
@@ -657,7 +671,8 @@ def build_home_pdf(deck_name, description, cover_bytes, cards,
     # (cover or card back, deck name on the front if enabled).
     _box_page(c, deck_name, description, cover_bytes or back,
               len(cards), page_size=(A4_H, A4_W), lang=lang,
-              show_name=show_name, box_texts=box_texts)
+              show_name=show_name, box_texts=box_texts,
+              box_back=box_back_bytes)
     c.save()
     return buf.getvalue()
 
@@ -842,6 +857,17 @@ if http is not None:
                 'top': deck.print_box_top_text or '',
                 'bottom': deck.print_box_bottom_text or '',
             }
+            # Box back panel image, per deck option.
+            box_source = getattr(deck, 'print_box_back_source', 'custom')
+            if box_source == 'cover':
+                box_back = cover
+            elif box_source == 'card_back':
+                box_back = cover if back is None else (back or None)
+            elif box_source == 'custom':
+                box_back = _fetch_image(deck, 'print_box_back_image',
+                                        'print_box_back_url')
+            else:
+                box_back = None
             home = mode == 'home'
             _lang = getattr(request, 'lang', None)
             lang_code = (getattr(_lang, 'code', None)
@@ -852,14 +878,16 @@ if http is not None:
                                      cover, data,
                                      back_bytes=back, lang=lang_code,
                                      show_name=show_name,
-                                     box_texts=box_texts)
+                                     box_texts=box_texts,
+                                     box_back_bytes=box_back)
             else:
                 pdf = build_deck_pdf(deck.name or '',
                                      deck.description or '',
                                      cover, data,
                                      marks=bool(marks), back_bytes=back,
                                      show_name=show_name,
-                                     box_texts=box_texts)
+                                     box_texts=box_texts,
+                                     box_back_bytes=box_back)
             # Log the successful export (owner/admin included).
             # Refused attempts never reach here. A logging failure
             # must not break the download itself.
@@ -910,9 +938,25 @@ if http is not None:
                 'print_box_bottom_text': (
                     kwargs.get('print_box_bottom_text') or '').strip()
                 or False,
+                'print_box_back_source': (
+                    kwargs.get('print_box_back_source')
+                    if kwargs.get('print_box_back_source') in (
+                        'none', 'cover', 'card_back', 'custom')
+                    else 'none'),
+                'print_box_back_url': (
+                    kwargs.get('print_box_back_url') or '').strip()
+                or False,
             }
             upload = kwargs.get('card_back_file')
             if upload is not None and getattr(upload, 'filename', ''):
                 vals['card_back_image'] = base64.b64encode(upload.read())
+            box_upload = kwargs.get('print_box_back_file')
+            if box_upload is not None and getattr(
+                    box_upload, 'filename', ''):
+                vals['print_box_back_image'] = base64.b64encode(
+                    box_upload.read())
+                vals['print_box_back_source'] = 'custom'
+            if kwargs.get('print_box_back_clear'):
+                vals['print_box_back_image'] = False
             deck.write(vals)
             return request.redirect('/my/deck/%d/edit' % deck.id)
