@@ -60,3 +60,12 @@ Model names (`carddecks.pdf.download`,
 `carddecks.pdf.download.ranking`), tables, routes and deck
 fields (`card_back_use_cover`, `card_back_url`,
 `card_back_image`) are unchanged throughout.
+
+
+## Print at home (A4)
+
+Every PDF entry point is a dropdown: print-shop PDF or
+`/deck/<id>/print-pdf?mode=home`. The home PDF is A4 with an
+instructions page, then 3x3 sheets of 63x88mm cards, fronts followed
+by horizontally mirrored backs for duplex printing flipping on the
+long edge at 100% scale. Downloads log `mode` (print_shop/home).

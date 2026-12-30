@@ -11,6 +11,7 @@
                 <field name="deck_name"/>
                 <field name="card_count"/>
                 <field name="lang"/>
+                <field name="mode"/>
                 <field name="with_crop_marks"/>
             </tree>
         </field>
@@ -32,6 +33,7 @@
                         domain="[('create_date', '&gt;=', (context_today() - relativedelta(days=30)).strftime('%Y-%m-%d'))]"/>
                 <group expand="0" string="Group By">
                     <filter name="group_user" string="User" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_mode" string="Mode" context="{'group_by': 'mode'}"/>
                     <filter name="group_deck" string="Deck" context="{'group_by': 'deck_id'}"/>
                     <filter name="group_date" string="Date" context="{'group_by': 'create_date:day'}"/>
                 </group>

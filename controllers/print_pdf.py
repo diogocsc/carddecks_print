@@ -548,6 +548,95 @@ def build_deck_pdf(deck_name, description, cover_bytes, cards,
     return buf.getvalue()
 
 
+A4_W, A4_H = 210 * MM, 297 * MM
+
+
+def _draw_card_cell(c, draw, x, y):
+    """Draw a print-shop card page scaled into a 63x88mm home cell."""
+    c.saveState()
+    c.translate(x, y)
+    c.scale(CARD_W / PAGE_W, CARD_H / PAGE_H)
+    draw(0, 0)
+    c.restoreState()
+
+
+def _cut_lines(c, x0, y0, cols=3, rows=3):
+    c.saveState()
+    c.setStrokeColorRGB(0.55, 0.55, 0.55)
+    c.setLineWidth(0.35)
+    for i in range(cols + 1):
+        x = x0 + i * CARD_W
+        c.line(x, y0, x, y0 + rows * CARD_H)
+    for j in range(rows + 1):
+        y = y0 + j * CARD_H
+        c.line(x0, y, x0 + cols * CARD_W, y)
+    c.restoreState()
+
+
+def build_home_pdf(deck_name, description, cover_bytes, cards,
+                   back_bytes=None, lang='pt'):
+    """A4 home printing: instructions, then front/back sheets.
+
+    3x3 cards of 63x88mm per A4 page. Backs are mirrored
+    horizontally so duplex printing flipping on the long edge aligns
+    each back with its front.
+    """
+    from reportlab.pdfgen import canvas
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=(A4_W, A4_H))
+    en = (lang or '').startswith('en')
+    c.setTitle(_txt(deck_name) + (' - print at home (A4)' if en
+                                  else ' - imprimir em casa (A4)'))
+    # Instructions page.
+    c.setFillColorRGB(*CREAM); c.rect(0, 0, A4_W, A4_H, stroke=0, fill=1)
+    _draw_centered(c, deck_name, A4_W/2, A4_H - 38*MM, 170*MM, 30*MM,
+                   start_size=24, color=TEAL)
+    lines = ([
+        'Print at home (A4)', '',
+        'Print double-sided, flip on long edge, at 100% scale',
+        '(do not use "fit to page").', '',
+        'Each sheet has 9 cards (63 x 88 mm): fronts, then backs.',
+        'Cut along the grey lines.',
+        'Heavier paper (200-300 g/m2) works best.',
+    ] if en else [
+        'Imprimir em casa (A4)', '',
+        'Imprime frente e verso, virar pela margem longa,',
+        'à escala de 100% (sem "ajustar à página").', '',
+        'Cada folha tem 9 cartas (63 x 88 mm): frentes, depois versos.',
+        'Corta pelas linhas cinzentas.',
+        'Papel mais grosso (200-300 g/m2) resulta melhor.',
+    ])
+    c.setFillColorRGB(*DARK); c.setFont('Helvetica', 13)
+    y = A4_H - 75*MM
+    for line in lines:
+        c.drawCentredString(A4_W/2, y, _txt(line)); y -= 8*MM
+    if description:
+        _draw_centered(c, description, A4_W/2, 70*MM, 160*MM, 55*MM,
+                       font='Helvetica', start_size=11)
+    c.showPage()
+    x0 = (A4_W - 3 * CARD_W) / 2
+    y0 = (A4_H - 3 * CARD_H) / 2
+    back = cover_bytes if back_bytes is None else back_bytes
+    for start in range(0, len(cards), 9):
+        chunk = cards[start:start + 9]
+        for backs in (False, True):
+            c.setPageSize((A4_W, A4_H))
+            c.setFillColorRGB(1, 1, 1); c.rect(0, 0, A4_W, A4_H, stroke=0, fill=1)
+            for i, card in enumerate(chunk):
+                col, row = i % 3, 2 - (i // 3)
+                if backs:
+                    col = 2 - col  # mirror for long-edge duplex
+                x, y = x0 + col * CARD_W, y0 + row * CARD_H
+                if backs:
+                    _draw_card_cell(c, lambda ox, oy: _back(c, deck_name, back, ox, oy), x, y)
+                else:
+                    _draw_card_cell(c, lambda ox, oy, card=card: _face(c, deck_name, card, ox, oy), x, y)
+            _cut_lines(c, x0, y0)
+            c.showPage()
+    c.save()
+    return buf.getvalue()
+
+
 def _fetch_image(record, binary_field='image', url_field='url'):
     """Image bytes from binary field, else from URL. None on any failure."""
     import base64
@@ -576,7 +665,7 @@ if http is not None:
         @http.route(['/deck/<int:deck_id>/print-pdf',
                      '/my/deck/<int:deck_id>/print-pdf'], type='http',
                     auth='public', website=True)
-        def deck_print_pdf(self, deck_id, marks=None, **kwargs):
+        def deck_print_pdf(self, deck_id, marks=None, mode=None, **kwargs):
             env = request.env
             deck = env['carddecks.deck'].sudo().browse(deck_id)
             if not deck.exists():
@@ -585,7 +674,8 @@ if http is not None:
                 # Visitors must register/log in first, then come
                 # straight back to the PDF.
                 return request.redirect(
-                    '/web/login?redirect=/deck/%d/print-pdf' % deck.id)
+                    '/web/login?redirect=/deck/%d/print-pdf%s'
+                    % (deck.id, '?mode=home' if mode == 'home' else ''))
             if deck.pdf_download_state(env.user) != 'allowed':
                 # Refused (incl. for-sale deck not bought): no PDF,
                 # and no download is logged.
@@ -602,26 +692,36 @@ if http is not None:
             else:
                 back = _fetch_image(deck, 'card_back_image',
                                     'card_back_url') or b''
-            pdf = build_deck_pdf(deck.name or '', deck.description or '',
-                                 _fetch_image(deck), data,
-                                 marks=bool(marks), back_bytes=back)
+            home = mode == 'home'
+            _lang = getattr(request, 'lang', None)
+            lang_code = (getattr(_lang, 'code', None)
+                         or env.context.get('lang') or '')
+            if home:
+                pdf = build_home_pdf(deck.name or '',
+                                     deck.description or '',
+                                     _fetch_image(deck), data,
+                                     back_bytes=back, lang=lang_code)
+            else:
+                pdf = build_deck_pdf(deck.name or '',
+                                     deck.description or '',
+                                     _fetch_image(deck), data,
+                                     marks=bool(marks), back_bytes=back)
             # Log the successful export (owner/admin included).
             # Refused attempts never reach here. A logging failure
             # must not break the download itself.
             try:
-                _lang = getattr(request, 'lang', None)
                 env['carddecks.pdf.download'].sudo().create({
                     'user_id': env.user.id,
                     'deck_id': deck.id,
                     'deck_name': deck.name or '',
-                    'lang': getattr(_lang, 'code', None)
-                    or env.context.get('lang') or '',
+                    'lang': lang_code,
+                    'mode': 'home' if home else 'print_shop',
                     'with_crop_marks': bool(marks),
                     'card_count': len(cards),
                 })
             except Exception:
                 _logger.exception('print PDF: download log failed')
-            filename = 'baralho-%d-grafica.pdf' % deck.id
+            filename = 'baralho-%d-%s.pdf' % (deck.id, 'casa-a4' if home else 'grafica')
             return request.make_response(pdf, headers=[
                 ('Content-Type', 'application/pdf'),
                 ('Content-Disposition',

@@ -22,6 +22,9 @@ class PdfDownload(models.Model):
     deck_name = fields.Char(string='Deck name')
     lang = fields.Char(string='Language')
     with_crop_marks = fields.Boolean(string='Crop marks')
+    mode = fields.Selection(
+        [('print_shop', 'Print shop'), ('home', 'Print at home (A4)')],
+        string='Mode', default='print_shop')
     card_count = fields.Integer(string='Cards')
 
 

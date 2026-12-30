@@ -98,7 +98,7 @@ class CardDeckDeckPdfAccess(models.Model):
         if state == 'premium':
             return ('PDF available with Premium' if en
                     else 'PDF disponível com Premium')
-        return 'Print-shop PDF' if en else 'PDF para gráfica'
+        return 'Export PDF' if en else 'Exportar PDF'
 
     def pdf_download_label(self, state, lang=None):
         en = (lang or '').startswith('en')
@@ -106,4 +106,4 @@ class CardDeckDeckPdfAccess(models.Model):
             return 'PDF after purchase' if en else 'PDF após compra'
         if state == 'premium':
             return 'PDF with Premium' if en else 'PDF com Premium'
-        return 'Print-shop PDF' if en else 'PDF para gráfica'
+        return 'Export PDF' if en else 'Exportar PDF'
