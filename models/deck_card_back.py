@@ -13,5 +13,21 @@ class CardDeckDeckCardBack(models.Model):
         help='Print/PDF: explicitly show the deck name under the card-'
              'back/cover image. Without an image the name is always '
              'shown.')
+    print_box_left_text = fields.Char(
+        string='Box left side text',
+        help='Print/PDF tuck box: text on the left side panel. '
+             'Empty = deck name.')
+    print_box_right_text = fields.Char(
+        string='Box right side text',
+        help='Print/PDF tuck box: text on the right side panel. '
+             'Empty = deck name.')
+    print_box_top_text = fields.Char(
+        string='Box top flap text',
+        help='Print/PDF tuck box: text on the top lid panel. '
+             'Empty = deck name.')
+    print_box_bottom_text = fields.Char(
+        string='Box bottom flap text',
+        help='Print/PDF tuck box: text on the bottom panel. '
+             'Empty = deck name.')
     card_back_url = fields.Char(string='Card back image URL')
     card_back_image = fields.Binary(string='Card back image', attachment=True)

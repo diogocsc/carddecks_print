@@ -318,8 +318,34 @@ def _fill_polygon(c, points, color):
     c.restoreState()
 
 
+def _draw_fitted_centred(c, text, cx, cy, max_w, start_size=10.0,
+                         color=None):
+    """One centred line, shrunk until it fits max_w (no overflow)."""
+    text = _txt(text or '').strip()
+    if not text:
+        return
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    size = start_size
+    while size > 5 and stringWidth(text, 'Helvetica-Bold', size) > max_w:
+        size -= 0.5
+    if stringWidth(text, 'Helvetica-Bold', size) > max_w:
+        # Still too long at minimum size: ellipsize to fit.
+        while text and stringWidth(text + '...', 'Helvetica-Bold',
+                                   size) > max_w:
+            text = text[:-1]
+        text = (text + '...') if text else ''
+        if not text:
+            return
+    c.saveState()
+    c.setFillColorRGB(*(color or TEAL))
+    c.setFont('Helvetica-Bold', size)
+    c.drawCentredString(cx, cy - size * 0.35, text)
+    c.restoreState()
+
+
 def _box_page(c, deck_name, description, cover, n_cards,
-              page_size=None, lang='pt', show_name=True):
+              page_size=None, lang='pt', show_name=True,
+              box_texts=None):
     """Tuck-box net (dieline), last page.
 
     Panel row, left to right: side, front, side, back, glue flap.
@@ -363,40 +389,16 @@ def _box_page(c, deck_name, description, cover, n_cards,
     bot_panel_y = mid_y - D          # bottom panel / glue flap hinge
     bot_tip = bot_panel_y - bglue
 
-    flap_fill = WHITE  # flaps unprinted (paper white) to save ink
-    # Dust flaps (top and bottom of both side panels), trapezoidal.
-    for sx in (side1_x, side2_x):
-        _fill_polygon(c, [(sx, top_y), (sx + inset, top_y + dust),
-                          (sx + D - inset, top_y + dust),
-                          (sx + D, top_y)], flap_fill)
-        _fill_polygon(c, [(sx, mid_y), (sx + inset, mid_y - dust),
-                          (sx + D - inset, mid_y - dust),
-                          (sx + D, mid_y)], flap_fill)
-    # Side glue flap (tapered ends), tuck flap and bottom glue flap.
-    _fill_polygon(c, [(glue_x, mid_y), (end_x, mid_y + 4 * MM),
-                      (end_x, top_y - 4 * MM), (glue_x, top_y)], flap_fill)
-    _fill_polygon(c, [(front_x + 3 * MM, lid_top),
-                      (front_x + 3 * MM, lid_top + 5 * MM),
-                      (front_x + 6 * MM, tuck_tip),
-                      (front_x + W - 6 * MM, tuck_tip),
-                      (front_x + W - 3 * MM, lid_top + 5 * MM),
-                      (front_x + W - 3 * MM, lid_top)], flap_fill)
-    _fill_polygon(c, [(front_x + 3 * MM, bot_panel_y),
-                      (front_x + 3 * MM, bot_panel_y - 5 * MM),
-                      (front_x + 6 * MM, bot_tip),
-                      (front_x + W - 6 * MM, bot_tip),
-                      (front_x + W - 3 * MM, bot_panel_y - 5 * MM),
-                      (front_x + W - 3 * MM, bot_panel_y)], flap_fill)
-    # Lid (top) and bottom panels.
-    c.setFillColorRGB(*TEAL)
-    c.rect(front_x, top_y, W, D, stroke=0, fill=1)
-    if show_name:
-        c.setFillColorRGB(1, 1, 1)
-        c.setFont('Helvetica-Bold', 9)
-        c.drawCentredString(front_x + W / 2, top_y + D / 2 - 3,
-                            _txt(deck_name)[:42])
-    c.setFillColorRGB(*flap_fill)
-    c.rect(front_x, bot_panel_y, W, D, stroke=0, fill=1)
+    # No coloured/white fills on flaps, lid, bottom or side panels:
+    # transparent (paper) background to save ink. Only the cut/fold
+    # lines and any configured text are printed there.
+    box_texts = box_texts or {}
+    _draw_fitted_centred(c, (box_texts.get('top') or '').strip() or deck_name,
+                         front_x + W / 2, top_y + D / 2,
+                         W - 8 * MM, start_size=min(10.0, D / MM * 0.55))
+    _draw_fitted_centred(c, (box_texts.get('bottom') or '').strip() or deck_name,
+                         front_x + W / 2, bot_panel_y + D / 2,
+                         W - 8 * MM, start_size=min(10.0, D / MM * 0.55))
 
     # Front panel: cover image with the name strip below it (image
     # shrinks; the name is never overlaid on the artwork).
@@ -425,20 +427,15 @@ def _box_page(c, deck_name, description, cover, n_cards,
     c.setFont('Helvetica', 8)
     c.drawCentredString(back_x + W / 2, mid_y + 8 * MM,
                         'relationalgames.com')
-    # Side panels: rotated deck name, shrunk to fit the panel.
-    from reportlab.pdfbase.pdfmetrics import stringWidth
-    side_name = _txt(deck_name)
-    side_size = 10.0
-    while side_size > 6 and stringWidth(
-            side_name, 'Helvetica-Bold', side_size) > H - 12 * MM:
-        side_size -= 0.5
-    for side_x in ((side1_x, side2_x) if show_name else ()):
+    # Side panels: rotated text (configured, else deck name),
+    # shrunk/ellipsized to fit the panel height.
+    for side_x, key in ((side1_x, 'left'), (side2_x, 'right')):
+        text = (box_texts.get(key) or '').strip() or deck_name
         c.saveState()
         c.translate(side_x + D / 2, mid_y + H / 2)
         c.rotate(90)
-        c.setFillColorRGB(*TEAL)
-        c.setFont('Helvetica-Bold', side_size)
-        c.drawCentredString(0, -side_size * 0.35, side_name)
+        _draw_fitted_centred(c, text, 0, 0, H - 12 * MM,
+                             start_size=min(10.0, D / MM * 0.6))
         c.restoreState()
     # Flap labels (hidden once assembled; they tell the print shop and
     # whoever folds a proof what each flap is for).
@@ -541,7 +538,7 @@ def _box_page(c, deck_name, description, cover, n_cards,
 
 def build_deck_pdf(deck_name, description, cover_bytes, cards,
                    marks=False, include_box=True, back_bytes=None,
-                   show_name=True):
+                   show_name=True, box_texts=None):
     """cards: list of {'text', 'image' (bytes or None),
     'image_has_text_below' (bool)}. Returns PDF bytes."""
     from reportlab.pdfgen import canvas
@@ -565,7 +562,7 @@ def build_deck_pdf(deck_name, description, cover_bytes, cards,
         c.showPage()
     if include_box:
         _box_page(c, deck_name, description, cover_bytes, len(cards),
-                  show_name=show_name)
+                  show_name=show_name, box_texts=box_texts)
     c.save()
     return buf.getvalue()
 
@@ -596,7 +593,8 @@ def _cut_lines(c, x0, y0, cols=3, rows=3):
 
 
 def build_home_pdf(deck_name, description, cover_bytes, cards,
-                   back_bytes=None, lang='pt', show_name=True):
+                   back_bytes=None, lang='pt', show_name=True,
+                   box_texts=None):
     """A4 home printing: instructions, then front/back sheets.
 
     3x3 cards of 63x88mm per A4 page. Backs are mirrored
@@ -659,7 +657,7 @@ def build_home_pdf(deck_name, description, cover_bytes, cards,
     # (cover or card back, deck name on the front if enabled).
     _box_page(c, deck_name, description, cover_bytes or back,
               len(cards), page_size=(A4_H, A4_W), lang=lang,
-              show_name=show_name)
+              show_name=show_name, box_texts=box_texts)
     c.save()
     return buf.getvalue()
 
@@ -805,6 +803,12 @@ if http is not None:
             # is always shown (otherwise the back would be blank).
             show_name = bool(deck.print_show_deck_name
                              or not (cover or back or deck.card_back_use_cover))
+            box_texts = {
+                'left': deck.print_box_left_text or '',
+                'right': deck.print_box_right_text or '',
+                'top': deck.print_box_top_text or '',
+                'bottom': deck.print_box_bottom_text or '',
+            }
             home = mode == 'home'
             _lang = getattr(request, 'lang', None)
             lang_code = (getattr(_lang, 'code', None)
@@ -814,13 +818,15 @@ if http is not None:
                                      deck.description or '',
                                      cover, data,
                                      back_bytes=back, lang=lang_code,
-                                     show_name=show_name)
+                                     show_name=show_name,
+                                     box_texts=box_texts)
             else:
                 pdf = build_deck_pdf(deck.name or '',
                                      deck.description or '',
                                      cover, data,
                                      marks=bool(marks), back_bytes=back,
-                                     show_name=show_name)
+                                     show_name=show_name,
+                                     box_texts=box_texts)
             # Log the successful export (owner/admin included).
             # Refused attempts never reach here. A logging failure
             # must not break the download itself.
@@ -858,6 +864,18 @@ if http is not None:
                 'print_show_deck_name': bool(
                     kwargs.get('print_show_deck_name')),
                 'card_back_url': (kwargs.get('card_back_url') or '').strip()
+                or False,
+                'print_box_left_text': (
+                    kwargs.get('print_box_left_text') or '').strip()
+                or False,
+                'print_box_right_text': (
+                    kwargs.get('print_box_right_text') or '').strip()
+                or False,
+                'print_box_top_text': (
+                    kwargs.get('print_box_top_text') or '').strip()
+                or False,
+                'print_box_bottom_text': (
+                    kwargs.get('print_box_bottom_text') or '').strip()
                 or False,
             }
             upload = kwargs.get('card_back_file')

@@ -91,7 +91,27 @@
                             <input type="file" class="form-control form-control-sm" name="card_back_file" accept="image/*"/>
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-primary px-4 mt-3"><i class="fa fa-save me-1"></i><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Guardar opções do verso</t><t t-else="">Save card-back options</t></button>
+                    <h2 class="h6 mt-3"><i class="fa fa-archive me-1"></i><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Textos da caixa</t><t t-else="">Box texts</t></h2>
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label form-label-sm" for="print_box_left_text"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Lateral esquerda</t><t t-else="">Left side</t></label>
+                            <input type="text" class="form-control form-control-sm" id="print_box_left_text" name="print_box_left_text" t-att-value="deck.print_box_left_text or ''" t-att-placeholder="deck.name"/>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label form-label-sm" for="print_box_right_text"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Lateral direita</t><t t-else="">Right side</t></label>
+                            <input type="text" class="form-control form-control-sm" id="print_box_right_text" name="print_box_right_text" t-att-value="deck.print_box_right_text or ''" t-att-placeholder="deck.name"/>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label form-label-sm" for="print_box_top_text"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Aba superior</t><t t-else="">Top flap</t></label>
+                            <input type="text" class="form-control form-control-sm" id="print_box_top_text" name="print_box_top_text" t-att-value="deck.print_box_top_text or ''" t-att-placeholder="deck.name"/>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label form-label-sm" for="print_box_bottom_text"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Aba inferior</t><t t-else="">Bottom flap</t></label>
+                            <input type="text" class="form-control form-control-sm" id="print_box_bottom_text" name="print_box_bottom_text" t-att-value="deck.print_box_bottom_text or ''" t-att-placeholder="deck.name"/>
+                        </div>
+                    </div>
+                    <div class="form-text"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Campos vazios usam o nome do baralho.</t><t t-else="">Empty fields use the deck name.</t></div>
+                    <button type="submit" class="btn btn-primary px-4 mt-3"><i class="fa fa-save me-1"></i><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Guardar opções do verso e da caixa</t><t t-else="">Save card-back and box options</t></button>
                     <img t-if="deck.card_back_url" t-att-src="deck.card_back_url" style="width:56px;height:78px;object-fit:cover;border-radius:6px" class="mt-2" loading="lazy"/>
                 </form>
             </div>
