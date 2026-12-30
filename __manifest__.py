@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Card Decks Print',
-    'version': '16.0.1.13.0',
+    'version': '16.0.1.14.0',
     'author': 'Diogo Cordeiro',
     'summary': 'Print-shop and A4 home PDF export of decks, download log and '
                'most-downloaded ranking',

@@ -742,24 +742,57 @@ def _normalize_image(data):
     return _flatten_image(data)
 
 
+def _usable_image(data):
+    if not data:
+        return None
+    try:
+        from PIL import Image
+        img = Image.open(io.BytesIO(data))
+        img.verify()
+        return data
+    except Exception:
+        return None
+
+
 def _fetch_image(record, binary_field='image', url_field='url'):
-    """Image bytes from binary field, else from URL. None on any failure."""
+    """Usable image bytes from binary field, else URL.
+
+    A stale/invalid binary value must not block the URL fallback
+    (deck 109: cover binary worked, card images only via URL)."""
     import base64
     raw = getattr(record, binary_field, None)
     if raw:
         try:
-            return _normalize_image(base64.b64decode(raw))
+            data = _usable_image(_normalize_image(base64.b64decode(raw)))
+            if data:
+                return data
+            _logger.warning('print PDF: unusable binary image on %s %s, '
+                            'falling back to URL', record._name, record.id)
         except Exception:
-            pass
+            _logger.exception('print PDF: binary image failed, '
+                              'falling back to URL')
     url = getattr(record, url_field, None)
     if url:
-        try:
-            import requests
-            resp = requests.get(url, timeout=10)
-            if resp.status_code == 200 and resp.content:
-                return _normalize_image(resp.content)
-        except Exception:
-            _logger.exception('print PDF: image fetch failed %s', url)
+        import requests
+        headers = {'User-Agent': 'RelationalGames print PDF',
+                   'Accept': 'image/*,*/*;q=0.8'}
+        for attempt in range(2):
+            try:
+                resp = requests.get(url, timeout=(3, 20), headers=headers)
+                if resp.status_code == 200 and resp.content:
+                    data = _usable_image(_normalize_image(resp.content))
+                    if data:
+                        return data
+                    _logger.warning('print PDF: unusable image from %s '
+                                    '(%s bytes, %s)', url,
+                                    len(resp.content),
+                                    resp.headers.get('Content-Type'))
+                    return None
+                _logger.warning('print PDF: image fetch %s -> HTTP %s',
+                                url, resp.status_code)
+            except Exception:
+                _logger.exception('print PDF: image fetch failed %s '
+                                  '(attempt %s)', url, attempt + 1)
     return None
 
 
