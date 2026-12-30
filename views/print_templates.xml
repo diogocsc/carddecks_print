@@ -60,7 +60,7 @@
          In carddecks_ai this lived inside the AI panel; here it is a
          standalone panel so it survives the AI module. -->
     <template id="edit_deck_print_pdf" inherit_id="carddecks_game_premium.deck_edit_page" name="Edit Deck print PDF">
-        <xpath expr="//div[hasclass('deck-form-actions')]" position="after">
+        <xpath expr="//form[hasclass('deck-editor-form')]/.." position="after">
             <div t-if="mode == 'edit' and deck" class="mt-4 border rounded p-3">
                 <h2 class="h6"><i class="fa fa-print me-1"></i><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Exportar PDF</t><t t-else="">Export PDF</t></h2>
                 <div class="dropdown">

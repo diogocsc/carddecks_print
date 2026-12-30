@@ -799,6 +799,12 @@ if http is not None:
             else:
                 back = _fetch_image(deck, 'card_back_image',
                                     'card_back_url') or b''
+            cover = _fetch_image(deck)
+            # With a back/cover image the name is hidden unless the
+            # owner explicitly enabled it; without an image the name
+            # is always shown (otherwise the back would be blank).
+            show_name = bool(deck.print_show_deck_name
+                             or not (cover or back))
             home = mode == 'home'
             _lang = getattr(request, 'lang', None)
             lang_code = (getattr(_lang, 'code', None)
@@ -806,15 +812,15 @@ if http is not None:
             if home:
                 pdf = build_home_pdf(deck.name or '',
                                      deck.description or '',
-                                     _fetch_image(deck), data,
+                                     cover, data,
                                      back_bytes=back, lang=lang_code,
-                                     show_name=deck.print_show_deck_name)
+                                     show_name=show_name)
             else:
                 pdf = build_deck_pdf(deck.name or '',
                                      deck.description or '',
-                                     _fetch_image(deck), data,
+                                     cover, data,
                                      marks=bool(marks), back_bytes=back,
-                                     show_name=deck.print_show_deck_name)
+                                     show_name=show_name)
             # Log the successful export (owner/admin included).
             # Refused attempts never reach here. A logging failure
             # must not break the download itself.
