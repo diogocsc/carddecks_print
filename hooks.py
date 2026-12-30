@@ -163,3 +163,12 @@ def _clean_view_arch(cr):
 def pre_init_hook(cr):
     _reassign_xmlids(cr)
     _clean_view_arch(cr)
+
+
+def post_init_hook(cr, registry):
+    """Fresh install on a database that already has decks: prefill
+    blank box texts with the deck name (same one-time backfill as
+    the 16.0.1.13.0 migration)."""
+    from odoo import SUPERUSER_ID, api
+    env = api.Environment(cr, SUPERUSER_ID, {})
+    env['carddecks.deck'].search([])._fill_print_box_text_defaults()

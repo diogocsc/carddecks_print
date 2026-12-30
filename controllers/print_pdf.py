@@ -393,10 +393,10 @@ def _box_page(c, deck_name, description, cover, n_cards,
     # transparent (paper) background to save ink. Only the cut/fold
     # lines and any configured text are printed there.
     box_texts = box_texts or {}
-    _draw_fitted_centred(c, (box_texts.get('top') or '').strip() or deck_name,
+    _draw_fitted_centred(c, (box_texts.get('top') or '').strip(),
                          front_x + W / 2, top_y + D / 2,
                          W - 8 * MM, start_size=min(10.0, D / MM * 0.55))
-    _draw_fitted_centred(c, (box_texts.get('bottom') or '').strip() or deck_name,
+    _draw_fitted_centred(c, (box_texts.get('bottom') or '').strip(),
                          front_x + W / 2, bot_panel_y + D / 2,
                          W - 8 * MM, start_size=min(10.0, D / MM * 0.55))
 
@@ -427,10 +427,10 @@ def _box_page(c, deck_name, description, cover, n_cards,
     c.setFont('Helvetica', 8)
     c.drawCentredString(back_x + W / 2, mid_y + 8 * MM,
                         'relationalgames.com')
-    # Side panels: rotated text (configured, else deck name),
+    # Side panels: rotated configured text (blank = blank),
     # shrunk/ellipsized to fit the panel height.
     for side_x, key in ((side1_x, 'left'), (side2_x, 'right')):
-        text = (box_texts.get(key) or '').strip() or deck_name
+        text = (box_texts.get(key) or '').strip()
         c.saveState()
         c.translate(side_x + D / 2, mid_y + H / 2)
         c.rotate(90)

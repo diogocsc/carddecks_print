@@ -95,19 +95,19 @@
                     <div class="row g-2">
                         <div class="col-md-6">
                             <label class="form-label form-label-sm" for="print_box_left_text"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Lateral esquerda</t><t t-else="">Left side</t></label>
-                            <input type="text" class="form-control form-control-sm" id="print_box_left_text" name="print_box_left_text" t-att-value="deck.print_box_left_text or ''" t-att-placeholder="deck.name"/>
+                            <input type="text" class="form-control form-control-sm" id="print_box_left_text" name="print_box_left_text" t-att-value="deck.print_box_left_text or ''"/>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label form-label-sm" for="print_box_right_text"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Lateral direita</t><t t-else="">Right side</t></label>
-                            <input type="text" class="form-control form-control-sm" id="print_box_right_text" name="print_box_right_text" t-att-value="deck.print_box_right_text or ''" t-att-placeholder="deck.name"/>
+                            <input type="text" class="form-control form-control-sm" id="print_box_right_text" name="print_box_right_text" t-att-value="deck.print_box_right_text or ''"/>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label form-label-sm" for="print_box_top_text"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Aba superior</t><t t-else="">Top flap</t></label>
-                            <input type="text" class="form-control form-control-sm" id="print_box_top_text" name="print_box_top_text" t-att-value="deck.print_box_top_text or ''" t-att-placeholder="deck.name"/>
+                            <input type="text" class="form-control form-control-sm" id="print_box_top_text" name="print_box_top_text" t-att-value="deck.print_box_top_text or ''"/>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label form-label-sm" for="print_box_bottom_text"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Aba inferior</t><t t-else="">Bottom flap</t></label>
-                            <input type="text" class="form-control form-control-sm" id="print_box_bottom_text" name="print_box_bottom_text" t-att-value="deck.print_box_bottom_text or ''" t-att-placeholder="deck.name"/>
+                            <input type="text" class="form-control form-control-sm" id="print_box_bottom_text" name="print_box_bottom_text" t-att-value="deck.print_box_bottom_text or ''"/>
                         </div>
                     </div>
                     <div class="form-text"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Campos vazios usam o nome do baralho.</t><t t-else="">Empty fields use the deck name.</t></div>

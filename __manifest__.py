@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Card Decks Print',
-    'version': '16.0.1.12.0',
+    'version': '16.0.1.13.0',
     'author': 'Diogo Cordeiro',
     'summary': 'Print-shop and A4 home PDF export of decks, download log and '
                'most-downloaded ranking',
@@ -24,6 +24,7 @@
     'depends': ['carddecks', 'carddecks_game_premium',
                 'subscription_plans'],
     'pre_init_hook': 'pre_init_hook',
+    'post_init_hook': 'post_init_hook',
     'external_dependencies': {'python': ['reportlab']},
     'data': [
         'security/ir.model.access.csv',

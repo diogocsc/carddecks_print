@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class CardDeckDeckCardBack(models.Model):
@@ -16,18 +16,57 @@ class CardDeckDeckCardBack(models.Model):
     print_box_left_text = fields.Char(
         string='Box left side text',
         help='Print/PDF tuck box: text on the left side panel. '
-             'Empty = deck name.')
+             'Prefilled with the deck name; empty = blank on the box.')
     print_box_right_text = fields.Char(
         string='Box right side text',
         help='Print/PDF tuck box: text on the right side panel. '
-             'Empty = deck name.')
+             'Prefilled with the deck name; empty = blank on the box.')
     print_box_top_text = fields.Char(
         string='Box top flap text',
         help='Print/PDF tuck box: text on the top lid panel. '
-             'Empty = deck name.')
+             'Prefilled with the deck name; empty = blank on the box.')
     print_box_bottom_text = fields.Char(
         string='Box bottom flap text',
         help='Print/PDF tuck box: text on the bottom panel. '
-             'Empty = deck name.')
+             'Prefilled with the deck name; empty = blank on the box.')
     card_back_url = fields.Char(string='Card back image URL')
     card_back_image = fields.Binary(string='Card back image', attachment=True)
+
+
+    BOX_TEXT_FIELDS = (
+        'print_box_left_text', 'print_box_right_text',
+        'print_box_top_text', 'print_box_bottom_text',
+    )
+
+    @staticmethod
+    def _box_default_name(vals):
+        name = vals.get('name')
+        if isinstance(name, dict):
+            name = (name.get('pt_PT') or name.get('en_US')
+                    or next((v for v in name.values() if v), ''))
+        return (name or '').strip()
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            name = self._box_default_name(vals)
+            if name:
+                for field in self.BOX_TEXT_FIELDS:
+                    # Only prefill when the caller did not supply the
+                    # field at all: an explicit blank stays blank.
+                    if field not in vals:
+                        vals[field] = name
+        return super().create(vals_list)
+
+    def _fill_print_box_text_defaults(self):
+        """One-time backfill (migration / fresh install): blank box
+        texts get the current deck name, so the editor shows them
+        filled. Afterwards blank means blank."""
+        for deck in self:
+            name = (deck.name or '').strip()
+            if not name:
+                continue
+            vals = {field: name for field in self.BOX_TEXT_FIELDS
+                    if not (deck[field] or '').strip()}
+            if vals:
+                deck.write(vals)
