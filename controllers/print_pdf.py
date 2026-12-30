@@ -110,7 +110,8 @@ def _draw_image_cover(c, image_bytes, x, y, w, h):
         path = c.beginPath()
         path.rect(x, y, w, h)
         c.clipPath(path, stroke=0, fill=0)
-        c.drawImage(reader, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh)
+        c.drawImage(reader, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh,
+                        mask='auto')
         c.restoreState()
         return True
     except Exception:
@@ -255,6 +256,9 @@ def _face(c, deck_name, card, ox, oy):
 
 
 def _back(c, deck_name, cover, ox, oy):
+    # Cream first: transparent back artwork must never render on black.
+    c.setFillColorRGB(*CREAM)
+    c.rect(ox, oy, PAGE_W, PAGE_H, stroke=0, fill=1)
     drawn = bool(cover) and _draw_image_cover(c, cover, ox, oy,
                                               PAGE_W, PAGE_H)
     if not drawn:
@@ -700,10 +704,43 @@ def _rasterize_svg(data):
         return None
 
 
+def _flatten_image(data):
+    """Composite transparency onto cream and normalise colour mode.
+
+    ReportLab can render transparent PNGs (e.g. a card-back logo) on
+    black when the alpha is not honoured; flattening with Pillow
+    (shipped with Odoo) makes the printed result predictable while
+    preserving the artwork colours. CMYK/palette images become RGB.
+    Returns the original bytes if Pillow cannot read them."""
+    if not data:
+        return data
+    try:
+        from PIL import Image
+        img = Image.open(io.BytesIO(data))
+        img.load()
+        has_alpha = (img.mode in ('RGBA', 'LA')
+                     or (img.mode == 'P' and 'transparency' in img.info))
+        if not has_alpha and img.mode in ('RGB', 'L'):
+            return data
+        if has_alpha:
+            rgba = img.convert('RGBA')
+            bg = Image.new('RGBA', rgba.size,
+                           tuple(int(v * 255) for v in CREAM) + (255,))
+            img = Image.alpha_composite(bg, rgba).convert('RGB')
+        else:
+            img = img.convert('RGB')
+        out = io.BytesIO()
+        img.save(out, format='PNG')
+        return out.getvalue()
+    except Exception:
+        _logger.exception('print PDF: image flatten failed')
+        return data
+
+
 def _normalize_image(data):
     if data and b'<svg' in data[:2048].lower():
-        return _rasterize_svg(data)
-    return data
+        data = _rasterize_svg(data)
+    return _flatten_image(data)
 
 
 def _fetch_image(record, binary_field='image', url_field='url'):
