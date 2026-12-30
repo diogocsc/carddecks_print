@@ -804,7 +804,7 @@ if http is not None:
             # owner explicitly enabled it; without an image the name
             # is always shown (otherwise the back would be blank).
             show_name = bool(deck.print_show_deck_name
-                             or not (cover or back))
+                             or not (cover or back or deck.card_back_use_cover))
             home = mode == 'home'
             _lang = getattr(request, 'lang', None)
             lang_code = (getattr(_lang, 'code', None)
