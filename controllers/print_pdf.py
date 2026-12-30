@@ -38,7 +38,7 @@ BLEED = 3 * MM
 PAGE_W, PAGE_H = CARD_W + 2 * BLEED, CARD_H + 2 * BLEED
 SAFE = 5 * MM  # keep text at least this far from the trim edge
 
-CREAM = (0.98, 0.96, 0.90)
+WHITE = (1, 1, 1)  # paper white: no ink spent on backgrounds
 TEAL = (0.05, 0.45, 0.48)
 CORAL = (0.94, 0.42, 0.35)
 DARK = (0.16, 0.16, 0.18)
@@ -217,8 +217,6 @@ def _crop_marks(c, ox, oy):
 def _face(c, deck_name, card, ox, oy):
     text = card.get('text') or ''
     image = card.get('image')
-    c.setFillColorRGB(*CREAM)
-    c.rect(ox, oy, PAGE_W, PAGE_H, stroke=0, fill=1)
     drawn = False
     if image:
         if card.get('image_has_text_below') and text:
@@ -237,7 +235,7 @@ def _face(c, deck_name, card, ox, oy):
             # fall through to the text-only layout below.
             drawn = _draw_image_cover(c, image, ox, oy, PAGE_W, PAGE_H)
     if not drawn:
-        # Text-only card: cream, teal border inside the safe area.
+        # Text-only card: paper white, teal border inside the safe area.
         inset = BLEED + SAFE
         c.setStrokeColorRGB(*TEAL)
         c.setLineWidth(1.2)
@@ -256,16 +254,12 @@ def _face(c, deck_name, card, ox, oy):
 
 
 def _back(c, deck_name, cover, ox, oy):
-    # Cream first: transparent back artwork must never render on black.
-    c.setFillColorRGB(*CREAM)
-    c.rect(ox, oy, PAGE_W, PAGE_H, stroke=0, fill=1)
+    # No background fill: paper white shows through transparent artwork.
     drawn = bool(cover) and _draw_image_cover(c, cover, ox, oy,
                                               PAGE_W, PAGE_H)
     if not drawn:
-        # No cover/back image: Relational Games logo on cream, above the
+        # No cover/back image: Relational Games logo on paper white, above the
         # name band (which is drawn below in every case).
-        c.setFillColorRGB(*CREAM)
-        c.rect(ox, oy, PAGE_W, PAGE_H, stroke=0, fill=1)
         inset = BLEED + SAFE
         band_h = _name_band_metrics(deck_name, CARD_W - 2 * SAFE,
                                     BLEED + SAFE)[4]
@@ -364,10 +358,7 @@ def _box_page(c, deck_name, description, cover, n_cards,
     bot_panel_y = mid_y - D          # bottom panel / glue flap hinge
     bot_tip = bot_panel_y - bglue
 
-    c.setFillColorRGB(*CREAM)
-    c.rect(0, 0, page_w, page_h, stroke=0, fill=1)
-
-    flap_fill = (0.93, 0.89, 0.80)
+    flap_fill = WHITE  # flaps unprinted (paper white) to save ink
     # Dust flaps (top and bottom of both side panels), trapezoidal.
     for sx in (side1_x, side2_x):
         _fill_polygon(c, [(sx, top_y), (sx + inset, top_y + dust),
@@ -404,8 +395,6 @@ def _box_page(c, deck_name, description, cover, n_cards,
     # Front panel: cover image + name band (name always present).
     band_h = _name_band_metrics(deck_name, W - 2 * SAFE, SAFE)[4]
     if not (cover and _draw_image_cover(c, cover, front_x, mid_y, W, H)):
-        c.setFillColorRGB(*CREAM)
-        c.rect(front_x, mid_y, W, H, stroke=0, fill=1)
         logo = _logo_bytes()
         if logo:
             _draw_image_contain(c, logo, front_x + SAFE,
@@ -608,7 +597,6 @@ def build_home_pdf(deck_name, description, cover_bytes, cards,
     c.setTitle(_txt(deck_name) + (' - print at home (A4)' if en
                                   else ' - imprimir em casa (A4)'))
     # Instructions page.
-    c.setFillColorRGB(*CREAM); c.rect(0, 0, A4_W, A4_H, stroke=0, fill=1)
     _draw_centered(c, deck_name, A4_W/2, A4_H - 38*MM, 170*MM, 30*MM,
                    start_size=24, color=TEAL)
     lines = ([
@@ -643,7 +631,6 @@ def build_home_pdf(deck_name, description, cover_bytes, cards,
         chunk = cards[start:start + 9]
         for backs in (False, True):
             c.setPageSize((A4_W, A4_H))
-            c.setFillColorRGB(1, 1, 1); c.rect(0, 0, A4_W, A4_H, stroke=0, fill=1)
             for i, card in enumerate(chunk):
                 col, row = i % 3, 2 - (i // 3)
                 if backs:
@@ -705,7 +692,7 @@ def _rasterize_svg(data):
 
 
 def _flatten_image(data):
-    """Composite transparency onto cream and normalise colour mode.
+    """Composite transparency onto white and normalise colour mode.
 
     ReportLab can render transparent PNGs (e.g. a card-back logo) on
     black when the alpha is not honoured; flattening with Pillow
@@ -725,7 +712,7 @@ def _flatten_image(data):
         if has_alpha:
             rgba = img.convert('RGBA')
             bg = Image.new('RGBA', rgba.size,
-                           tuple(int(v * 255) for v in CREAM) + (255,))
+                           (255, 255, 255, 255))
             img = Image.alpha_composite(bg, rgba).convert('RGB')
         else:
             img = img.convert('RGB')
