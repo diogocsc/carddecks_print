@@ -322,7 +322,8 @@ def _fill_polygon(c, points, color):
     c.restoreState()
 
 
-def _box_page(c, deck_name, description, cover, n_cards):
+def _box_page(c, deck_name, description, cover, n_cards,
+              page_size=None, lang='pt'):
     """Tuck-box net (dieline), last page.
 
     Panel row, left to right: side, front, side, back, glue flap.
@@ -342,9 +343,17 @@ def _box_page(c, deck_name, description, cover, n_cards):
     bottom_ext = D + bglue
     top_ext = D + tuck
     net_h = bottom_ext + H + top_ext
-    page_w, page_h = net_w + 2 * margin, net_h + 2 * margin
+    if page_size:
+        # Home A4 (landscape): same net, centred with printer-safe
+        # margins. Net is 166-202 x 142-178mm depending on depth,
+        # so it always fits 297x210mm at 100%.
+        page_w, page_h = page_size
+        ox = (page_w - net_w) / 2
+        oy = max(margin, (page_h - net_h) / 2 - 4 * MM)
+    else:
+        page_w, page_h = net_w + 2 * margin, net_h + 2 * margin
+        ox, oy = margin, margin
     c.setPageSize((page_w, page_h))
-    ox, oy = margin, margin
     side1_x = ox
     front_x = ox + D
     side2_x = front_x + W
@@ -506,16 +515,30 @@ def _box_page(c, deck_name, description, cover, n_cards):
     # Legend + dimensions in the page margin, outside the cut area.
     c.setFillColorRGB(0.35, 0.35, 0.35)
     c.setFont('Helvetica-Bold', 8)
-    c.drawString(margin, page_h - 7 * MM,
-                 _txt('Caixa tuck - planificação / Tuck box - dieline'))
+    en = (lang or '').startswith('en')
+    c.drawString(margin, page_h - 7 * MM, _txt(
+        'Tuck box - dieline' if en and page_size else
+        'Caixa tuck - planificação' if page_size else
+        'Caixa tuck - planificação / Tuck box - dieline'))
     c.setFont('Helvetica', 7.5)
     c.drawString(
         margin, page_h - 10.5 * MM,
-        _txt('Contínua = corte, tracejada = vinco | frente/verso '
-             '%.0fx%.0f, lateral %.1f (%d cartas), colagem %.0f, '
-             'fecho %.0f, abas %.1f mm' % (
+        _txt(('Solid = cut, dashed = fold | front/back '
+              '%.0fx%.0f, side %.1f (%d cards), glue %.0f, '
+              'tuck %.0f, dust flaps %.1f mm' if en and page_size else
+              'Contínua = corte, tracejada = vinco | frente/verso '
+              '%.0fx%.0f, lateral %.1f (%d cartas), colagem %.0f, '
+              'fecho %.0f, abas %.1f mm') % (
                  g['width'], g['height'], g['depth'], n_cards,
                  g['glue_flap'], g['tuck_flap'], g['dust_flap'])))
+    if page_size:
+        c.drawString(margin, 7 * MM, _txt(
+            'Print at 100% on heavier paper. Cut the solid line, '
+            'score/fold the dashed lines, glue the side and bottom '
+            'flaps.' if en else
+            'Imprime a 100% em papel grosso. Corta pela linha '
+            'contínua, vinca/dobra nas tracejadas e cola as abas '
+            'lateral e do fundo.'))
     c.showPage()
 
 
@@ -598,6 +621,7 @@ def build_home_pdf(deck_name, description, cover_bytes, cards,
         'Each sheet has 9 cards (63 x 88 mm): fronts, then backs.',
         'Cut along the grey lines.',
         'Heavier paper (200-300 g/m2) works best.',
+        'The last page is a tuck box for the deck.',
     ] if en else [
         'Imprimir em casa (A4)', '',
         'Imprime frente e verso, virar pela margem longa,',
@@ -605,6 +629,7 @@ def build_home_pdf(deck_name, description, cover_bytes, cards,
         'Cada folha tem 9 cartas (63 x 88 mm): frentes, depois versos.',
         'Corta pelas linhas cinzentas.',
         'Papel mais grosso (200-300 g/m2) resulta melhor.',
+        'A última página é a caixa do baralho.',
     ])
     c.setFillColorRGB(*DARK); c.setFont('Helvetica', 13)
     y = A4_H - 75*MM
@@ -633,6 +658,10 @@ def build_home_pdf(deck_name, description, cover_bytes, cards,
                     _draw_card_cell(c, lambda ox, oy, card=card: _face(c, deck_name, card, ox, oy), x, y)
             _cut_lines(c, x0, y0)
             c.showPage()
+    # Final page: tuck box on A4 landscape, same geometry/artwork
+    # (cover or card back, deck name always on the front).
+    _box_page(c, deck_name, description, cover_bytes or back,
+              len(cards), page_size=(A4_H, A4_W), lang=lang)
     c.save()
     return buf.getvalue()
 
