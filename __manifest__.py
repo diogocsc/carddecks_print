@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Card Decks Print',
-    'version': '16.0.1.16.0',
+    'version': '16.0.1.17.0',
     'author': 'Diogo Cordeiro',
     'summary': 'Print-shop and A4 home PDF export of decks, download log and '
                'most-downloaded ranking',
@@ -21,8 +21,9 @@
     # install this module first (pre-init hook adopts the PDF
     # records from the old carddecks_ai), then upgrade
     # carddecks_ai to >= 16.0.1.42.0. See README.
+    # carddecks_images: fetch /rg-images/ proxy URLs server-side.
     'depends': ['carddecks', 'carddecks_game_premium',
-                'subscription_plans'],
+                'subscription_plans', 'carddecks_images'],
     'pre_init_hook': 'pre_init_hook',
     'post_init_hook': 'post_init_hook',
     'external_dependencies': {'python': ['reportlab']},

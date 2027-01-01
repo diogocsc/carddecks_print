@@ -787,6 +787,14 @@ def _fetch_image(record, binary_field='image', url_field='url'):
             _logger.exception('print PDF: binary image failed, '
                               'falling back to URL')
     url = getattr(record, url_field, None)
+    if url and url.startswith('/rg-images/'):
+        # Private-repo proxy URL: fetch from GitHub with the token,
+        # a plain HTTP GET has no host/access for it.
+        data = record.env['carddecks.images.github'].fetch(
+            url[len('/rg-images/'):])
+        if data:
+            return _usable_image(_normalize_image(data))
+        return None
     if url:
         import requests
         headers = {'User-Agent': 'RelationalGames print PDF',

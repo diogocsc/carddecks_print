@@ -85,7 +85,7 @@
                     </div>
                     <div class="row g-2 mt-1">
                         <div class="col-auto">
-                            <input type="url" class="form-control form-control-sm" name="card_back_url" t-att-value="deck.card_back_url or ''" placeholder="URL da imagem do verso"/>
+                            <input type="text" class="form-control form-control-sm" name="card_back_url" t-att-value="deck.card_back_url or ''" placeholder="URL da imagem do verso"/>
                         </div>
                         <div class="col-auto">
                             <input type="file" class="form-control form-control-sm" name="card_back_file" accept="image/*"/>
@@ -124,7 +124,7 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label form-label-sm" for="print_box_back_url">URL</label>
-                            <input type="url" class="form-control form-control-sm" id="print_box_back_url" name="print_box_back_url" t-att-value="deck.print_box_back_url or ''" placeholder="https://..."/>
+                            <input type="text" class="form-control form-control-sm" id="print_box_back_url" name="print_box_back_url" t-att-value="deck.print_box_back_url or ''" placeholder="https://..."/>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label form-label-sm" for="print_box_back_file">Upload</label>
