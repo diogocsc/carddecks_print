@@ -92,3 +92,8 @@ msgstr "URL da imagem do verso"
 #: model:ir.model.fields,field_description:carddecks_print.field_carddecks_deck__card_back_image
 msgid "Card back image"
 msgstr "Imagem do verso"
+
+#. module: carddecks_print
+#: model:ir.model.fields,field_description:carddecks_print.field_carddecks_deck__pdf_download_disabled
+msgid "Hide PDF download"
+msgstr "Ocultar download em PDF"

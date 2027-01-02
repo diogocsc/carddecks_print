@@ -63,7 +63,7 @@
         <xpath expr="//form[hasclass('deck-editor-form')]/.." position="after">
             <div t-if="mode == 'edit' and deck" class="mt-4 border rounded p-3">
                 <h2 class="h6"><i class="fa fa-print me-1"></i><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Exportar PDF</t><t t-else="">Export PDF</t></h2>
-                <div class="dropdown">
+                <div t-if="not deck.pdf_download_disabled" class="dropdown">
                     <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                         <i class="fa fa-print me-1"></i><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Exportar PDF</t><t t-else="">Export PDF</t>
                     </button>
@@ -75,6 +75,11 @@
                 <h2 class="h6 mt-3"><i class="fa fa-clone me-1"></i><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Verso das cartas</t><t t-else="">Card back</t></h2>
                 <form t-attf-action="/my/deck/#{deck.id}/card-back" method="post" enctype="multipart/form-data">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="pdf_download_disabled" name="pdf_download_disabled" t-att-checked="'checked' if deck.pdf_download_disabled else None"/>
+                        <label class="form-check-label" for="pdf_download_disabled"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Ocultar o download em PDF deste baralho</t><t t-else="">Hide PDF download for this deck</t></label>
+                        <div class="form-text"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Sem botão PDF nas listagens/detalhe e sem download direto (só administradores).</t><t t-else="">No PDF button in listings/detail and no direct download (administrators only).</t></div>
+                    </div>
                     <div class="form-check">
                         <input type="checkbox" class="form-check-input" id="card_back_use_cover" name="card_back_use_cover" t-att-checked="'checked' if deck.card_back_use_cover else None"/>
                         <label class="form-check-label" for="card_back_use_cover"><t t-if="not ((request.context.get('lang') or '').startswith('en'))">Usar a capa como verso</t><t t-else="">Use the cover as card back</t></label>

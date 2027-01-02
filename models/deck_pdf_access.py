@@ -76,6 +76,8 @@ class CardDeckDeckPdfAccess(models.Model):
         user = user or self.env.user
         if not user or user._is_public():
             return False
+        if getattr(self, 'pdf_download_disabled', False) and not user.has_group('base.group_system'):
+            return False
         if (self.creator_user_id.id == user.id
                 or user.has_group('base.group_system')):
             return 'allowed'

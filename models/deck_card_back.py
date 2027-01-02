@@ -5,6 +5,11 @@ from odoo import api, fields, models
 class CardDeckDeckCardBack(models.Model):
     _inherit = 'carddecks.deck'
 
+    pdf_download_disabled = fields.Boolean(
+        string='Hide PDF download', default=False,
+        help='When enabled, the PDF download is hidden for this deck '
+             'and the PDF route refuses everyone except administrators '
+             '(licensed decks that must not be printed/downloaded).')
     card_back_use_cover = fields.Boolean(
         string='Use cover as card back', default=True,
         help='Print/PDF card back reuses the deck cover image.')

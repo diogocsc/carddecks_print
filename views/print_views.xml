@@ -83,6 +83,18 @@
             </p>
         </field>
     </record>
+    <record id="view_deck_form_pdf_disabled" model="ir.ui.view">
+        <field name="name">carddecks.deck.form.pdf.disabled</field>
+        <field name="model">carddecks.deck</field>
+        <field name="inherit_id" ref="subscription_plans.view_deck_form_subscription"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='subscription_group']" position="after">
+                <group string="Print / PDF" name="print_pdf_group">
+                    <field name="pdf_download_disabled"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
     <menuitem id="menu_carddecks_print_root" name="Card Decks Print" sequence="91"/>
     <menuitem id="menu_pdf_download" name="PDF Downloads" parent="menu_carddecks_print_root" action="action_pdf_download" groups="base.group_system"/>
     <menuitem id="menu_pdf_download_ranking" name="Most Downloaded" parent="menu_carddecks_print_root" action="action_pdf_download_ranking" groups="base.group_system"/>

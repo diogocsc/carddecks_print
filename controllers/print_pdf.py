@@ -929,6 +929,7 @@ if http is not None:
                     and not env.user.has_group('base.group_system')):
                 return request.redirect('/my/decks')
             vals = {
+                'pdf_download_disabled': bool(kwargs.get('pdf_download_disabled')),
                 'card_back_use_cover': bool(kwargs.get('card_back_use_cover')),
                 'print_show_deck_name': bool(
                     kwargs.get('print_show_deck_name')),
